@@ -4,6 +4,19 @@ from .models import (
     Vente, LigneVente, MouvementStock,
 )
 
+
+class LectureSeule(admin.ModelAdmin):
+    """Historique : consultable, jamais modifiable ni supprimable à la main."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 admin.site.site_header = "Gestion Pharmacie - Administration"
 admin.site.site_title = "Gestion Pharmacie"
 admin.site.index_title = "Suivi de la pharmacie"

@@ -1,422 +1,895 @@
 {% extends "base_app.html" %}
+{% load static %}
 
 {% block titre %}Tableau de bord{% endblock %}
 
 {% block content %}
 
-<div class="container-fluid">
+<div class="container-fluid dashboard">
 
-    <!-- En-tête -->
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <!-- ========== EN-TÊTE ========== -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 entete-dashboard">
         <div>
-            <h2 class="fw-bold mb-1">Tableau de bord</h2>
+            <h2 class="fw-bold mb-1 titre-page">
+                <i class="bi bi-speedometer2 text-success"></i> Tableau de bord
+            </h2>
             <p class="text-muted mb-0">
                 Vue générale de l'activité de votre pharmacie.
             </p>
         </div>
 
-        <span class="badge bg-light text-dark border p-2">
-            {{ today|default:"Aujourd'hui" }}
-        </span>
+        <a href="" class="btn btn-success">
+            <i class="bi bi-export"></i>
+            <span>Exporter</span>
+        </a>
     </div>
 
-    <!-- STATISTIQUES GENERALES -->
+    <!-- ========== STATISTIQUES GÉNÉRALES ========== -->
     <div class="row g-3 mb-4">
 
         <!-- Produits -->
         <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between">
-                        <div>
-                            <p class="text-muted mb-2">Médicaments</p>
-                            <h3 class="fw-bold mb-0">{{ total_produits }}</h3>
-                            <small class="text-muted">Produits actifs</small>
-                        </div>
-                        <div class="rounded bg-primary bg-opacity-10 text-primary p-3">
-                            <i class="bi bi-capsule fs-4"></i>
-                        </div>
+            <div class="stat-card stat-primary">
+                <div class="stat-card-body">
+                    <div class="stat-content">
+                        <p class="stat-label">Médicaments</p>
+                        <h3 class="stat-value">{{ total_produits }}</h3>
+                        <small class="stat-desc">Produits actifs</small>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="bi bi-capsule"></i>
                     </div>
                 </div>
+                <div class="stat-progress"></div>
             </div>
         </div>
 
         <!-- Catégories -->
         <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between">
-                        <div>
-                            <p class="text-muted mb-2">Catégories</p>
-                            <h3 class="fw-bold mb-0">{{ total_categories }}</h3>
-                            <small class="text-muted">Catégories enregistrées</small>
-                        </div>
-                        <div class="rounded bg-info bg-opacity-10 text-info p-3">
-                            <i class="bi bi-grid fs-4"></i>
-                        </div>
+            <div class="stat-card stat-info">
+                <div class="stat-card-body">
+                    <div class="stat-content">
+                        <p class="stat-label">Catégories</p>
+                        <h3 class="stat-value">{{ total_categories }}</h3>
+                        <small class="stat-desc">Catégories enregistrées</small>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="bi bi-grid"></i>
                     </div>
                 </div>
+                <div class="stat-progress"></div>
             </div>
         </div>
 
         <!-- Clients -->
         <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between">
-                        <div>
-                            <p class="text-muted mb-2">Clients</p>
-                            <h3 class="fw-bold mb-0">{{ total_clients }}</h3>
-                            <small class="text-muted">Clients enregistrés</small>
-                        </div>
-                        <div class="rounded bg-success bg-opacity-10 text-success p-3">
-                            <i class="bi bi-people fs-4"></i>
-                        </div>
+            <div class="stat-card stat-success">
+                <div class="stat-card-body">
+                    <div class="stat-content">
+                        <p class="stat-label">Clients</p>
+                        <h3 class="stat-value">{{ total_clients }}</h3>
+                        <small class="stat-desc">Clients enregistrés</small>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="bi bi-people"></i>
                     </div>
                 </div>
+                <div class="stat-progress"></div>
             </div>
         </div>
 
         <!-- Ventes du jour -->
         <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between">
-                        <div>
-                            <p class="text-muted mb-2">Ventes du jour</p>
-                            <h3 class="fw-bold mb-0">{{ total_ventes_jour }}</h3>
-                            <small class="text-muted">Transactions effectuées</small>
-                        </div>
-                        <div class="rounded bg-warning bg-opacity-10 text-warning p-3">
-                            <i class="bi bi-cart-check fs-4"></i>
-                        </div>
+            <div class="stat-card stat-warning">
+                <div class="stat-card-body">
+                    <div class="stat-content">
+                        <p class="stat-label">Ventes du jour</p>
+                        <h3 class="stat-value">{{ total_ventes_jour }}</h3>
+                        <small class="stat-desc">Transactions effectuées</small>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="bi bi-cart-check"></i>
                     </div>
                 </div>
+                <div class="stat-progress"></div>
             </div>
         </div>
 
     </div>
 
-    <!-- FINANCES -->
-    <h5 class="fw-bold mb-3">Situation financière</h5>
+    <!-- ========== FINANCES ========== -->
+    <h5 class="section-titre">
+        <i class="bi bi-cash-coin"></i> Situation financière
+    </h5>
 
     <div class="row g-3 mb-4">
 
         <div class="col-12 col-md-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-2">Chiffre d'affaires du jour</p>
-                    <h3 class="fw-bold text-success mb-0">
-                        {{ chiffre_affaires_jour|floatformat:2 }}
-                    </h3>
-                    <small class="text-muted">Montant des ventes du jour</small>
+            <div class="finance-card finance-jour">
+                <div class="finance-icon">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </div>
+                <div class="finance-body">
+                    <p class="finance-label">Chiffre d'affaires du jour</p>
+                    <h3 class="finance-value">{{ chiffre_affaires_jour|floatformat:2 }}</h3>
+                    <small class="finance-desc">Montant des ventes du jour</small>
                 </div>
             </div>
         </div>
 
         <div class="col-12 col-md-6">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-2">Chiffre d'affaires global</p>
-                    <h3 class="fw-bold text-primary mb-0">
-                        {{ chiffre_affaires_total|floatformat:2 }}
-                    </h3>
-                    <small class="text-muted">Total de toutes les ventes</small>
+            <div class="finance-card finance-total">
+                <div class="finance-icon">
+                    <i class="bi bi-wallet2"></i>
+                </div>
+                <div class="finance-body">
+                    <p class="finance-label">Chiffre d'affaires global</p>
+                    <h3 class="finance-value">{{ chiffre_affaires_total|floatformat:2 }}</h3>
+                    <small class="finance-desc">Total de toutes les ventes</small>
                 </div>
             </div>
         </div>
 
     </div>
 
-    <!-- STOCK -->
-    <h5 class="fw-bold mb-3">État du stock</h5>
+    <!-- ========== STOCK ========== -->
+    <h5 class="section-titre">
+        <i class="bi bi-boxes"></i> État du stock
+    </h5>
 
     <div class="row g-3 mb-4">
 
         <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-2">Stock disponible</p>
-                    <h3 class="fw-bold">{{ stock_total }}</h3>
-                    <small class="text-muted">Unités disponibles</small>
+            <div class="mini-card">
+                <div class="mini-card-body">
+                    <p class="mini-label">Stock disponible</p>
+                    <h3 class="mini-value">{{ stock_total }}</h3>
+                    <small class="mini-desc">Unités disponibles</small>
+                </div>
+                <div class="mini-icon text-primary">
+                    <i class="bi bi-box-seam"></i>
                 </div>
             </div>
         </div>
 
         <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-2">Valeur du stock</p>
-                    <h4 class="fw-bold text-primary">
-                        {{ valeur_stock|floatformat:2 }}
-                    </h4>
-                    <small class="text-muted">Au prix d'achat</small>
+            <div class="mini-card">
+                <div class="mini-card-body">
+                    <p class="mini-label">Valeur du stock</p>
+                    <h4 class="mini-value text-primary">{{ valeur_stock|floatformat:2 }}</h4>
+                    <small class="mini-desc">Au prix d'achat</small>
+                </div>
+                <div class="mini-icon text-primary">
+                    <i class="bi bi-currency-exchange"></i>
                 </div>
             </div>
         </div>
 
         <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-2">Stock bas</p>
-                    <h3 class="fw-bold text-warning">
-                        {{ produits_stock_bas }}
-                    </h3>
-                    <small class="text-muted">Médicaments à réapprovisionner</small>
+            <div class="mini-card">
+                <div class="mini-card-body">
+                    <p class="mini-label">Stock bas</p>
+                    <h3 class="mini-value text-warning">{{ produits_stock_bas }}</h3>
+                    <small class="mini-desc">Médicaments à réapprovisionner</small>
+                </div>
+                <div class="mini-icon text-warning">
+                    <i class="bi bi-exclamation-circle"></i>
                 </div>
             </div>
         </div>
 
         <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-2">Rupture de stock</p>
-                    <h3 class="fw-bold text-danger">
-                        {{ produits_rupture }}
-                    </h3>
-                    <small class="text-muted">Médicaments indisponibles</small>
+            <div class="mini-card">
+                <div class="mini-card-body">
+                    <p class="mini-label">Rupture de stock</p>
+                    <h3 class="mini-value text-danger">{{ produits_rupture }}</h3>
+                    <small class="mini-desc">Médicaments indisponibles</small>
+                </div>
+                <div class="mini-icon text-danger">
+                    <i class="bi bi-x-circle"></i>
                 </div>
             </div>
         </div>
 
     </div>
 
-    <!-- DERNIERES VENTES -->
-    <div class="card border-0 shadow-sm mb-4">
+    <!-- ========== DERNIÈRES VENTES ========== -->
+    <div class="data-card mb-4">
 
-        <div class="card-header bg-white py-3">
-            <h5 class="fw-bold mb-0">Dernières ventes</h5>
+        <div class="data-card-header">
+            <div>
+                <h5 class="data-card-titre">
+                    <i class="bi bi-receipt text-success"></i> Dernières ventes
+                </h5>
+                <small class="data-card-sub">Les transactions les plus récentes.</small>
+            </div>
+            <a href="#" class="btn-voir-tout">
+                Voir tout <i class="bi bi-arrow-right"></i>
+            </a>
         </div>
 
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-
-                <thead class="table-light">
+                <thead>
                     <tr>
                         <th class="px-3">N° Vente</th>
                         <th>Client</th>
                         <th>Vendeur</th>
                         <th>Date</th>
                         <th>Mode de paiement</th>
-                        <th>Total</th>
+                        <th class="text-end pe-3">Total</th>
                     </tr>
                 </thead>
-
                 <tbody>
                     {% for vente in dernieres_ventes %}
                     <tr>
-                        <td class="px-3 fw-semibold">#{{ vente.pk }}</td>
-
+                        <td class="px-3">
+                            <span class="badge-vente">#{{ vente.pk }}</span>
+                        </td>
                         <td>
                             {% if vente.client %}
+                                <i class="bi bi-person-circle text-muted me-1"></i>
                                 {{ vente.client.nom }}
                             {% else %}
-                                <span class="text-muted">Client anonyme</span>
+                                <span class="text-muted fst-italic">Client anonyme</span>
                             {% endif %}
                         </td>
-
                         <td>{{ vente.vendeur.get_full_name|default:vente.vendeur.username }}</td>
-
-                        <td>{{ vente.date|date:"d/m/Y H:i" }}</td>
-
+                        <td class="text-muted">{{ vente.date|date:"d/m/Y H:i" }}</td>
                         <td>
                             {% if vente.mode_paiement == 'cash' %}
-                                <span class="badge bg-success">Espèces</span>
+                                <span class="badge-paiement badge-cash">
+                                    <i class="bi bi-cash"></i> Espèces
+                                </span>
                             {% elif vente.mode_paiement == 'mobile' %}
-                                <span class="badge bg-primary">Mobile Money</span>
+                                <span class="badge-paiement badge-mobile">
+                                    <i class="bi bi-phone"></i> Mobile Money
+                                </span>
                             {% else %}
-                                <span class="badge bg-info text-dark">Carte</span>
+                                <span class="badge-paiement badge-carte">
+                                    <i class="bi bi-credit-card"></i> Carte
+                                </span>
                             {% endif %}
                         </td>
-
-                        <td class="fw-bold">
-                            {{ vente.total|floatformat:2 }}
-                        </td>
+                        <td class="fw-bold text-end pe-3">{{ vente.total|floatformat:2 }}</td>
                     </tr>
-
                     {% empty %}
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-4">
+                        <td colspan="6" class="text-center text-muted py-5">
+                            <i class="bi bi-inbox fs-2 d-block mb-2"></i>
                             Aucune vente enregistrée pour le moment.
                         </td>
                     </tr>
                     {% endfor %}
                 </tbody>
-
             </table>
         </div>
     </div>
 
-    <!-- TOP 5 MEDICAMENTS LES PLUS VENDUS -->
+    <!-- ========== TOP 5 MÉDICAMENTS ========== -->
+    <div class="data-card mb-4">
 
-    <div class="card border-0 shadow-sm mb-4">
-
-        <div class="card-header bg-white py-3">
-            <div class="d-flex justify-content-between align-items-center">
-
-                <div>
-                    <h5 class="fw-bold mb-1">
-                        <i class="bi bi-trophy text-warning"></i>
-                        Top 5 des médicaments les plus vendus
-                    </h5>
-
-                    <small class="text-muted">
-                        Classement basé sur les quantités vendues.
-                    </small>
-                </div>
-
-                <span class="badge bg-primary">
-                    Top 5
-                </span>
-
+        <div class="data-card-header">
+            <div>
+                <h5 class="data-card-titre">
+                    <i class="bi bi-trophy-fill text-warning"></i> Top 5 des médicaments les plus vendus
+                </h5>
+                <small class="data-card-sub">Classement basé sur les quantités vendues.</small>
             </div>
-        </div>
-
-        <div class="card-body p-0">
-
-            <div class="table-responsive">
-
-                <table class="table table-hover align-middle mb-0">
-
-                    <thead class="table-light">
-                        <tr>
-                            <th class="px-3">Rang</th>
-                            <th>Médicament</th>
-                            <th>Quantité vendue</th>
-                            <th>Chiffre d'affaires</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        {% for medicament in top_medicaments %}
-
-                        <tr>
-
-                            <!-- Classement -->
-                            <td class="px-3">
-                                {% if forloop.counter == 1 %}
-                                    <span class="badge bg-warning text-dark">
-                                        <i class="bi bi-trophy-fill"></i> 1er
-                                    </span>
-                                {% elif forloop.counter == 2 %}
-                                    <span class="badge bg-secondary">
-                                        2e
-                                    </span>
-                                {% elif forloop.counter == 3 %}
-                                    <span class="badge bg-danger">
-                                        3e
-                                    </span>
-                                {% else %}
-                                    <span class="badge bg-light text-dark border">
-                                        {{ forloop.counter }}e
-                                    </span>
-                                {% endif %}
-                            </td>
-
-                            <!-- Nom du médicament -->
-                            <td>
-                                <div class="fw-semibold">
-                                    {{ medicament.produit__name }}
-                                </div>
-
-                                <small class="text-muted">
-                                    {{ medicament.produit__dosage|default:"Dosage non renseigné" }}
-                                </small>
-                            </td>
-
-                            <!-- Quantité -->
-                            <td>
-                                <span class="fw-bold text-primary">
-                                    {{ medicament.quantite_vendue }}
-                                </span>
-                                <small class="text-muted">unités</small>
-                            </td>
-
-                            <!-- Chiffre d'affaires -->
-                            <td class="fw-semibold text-success">
-                                {{ medicament.chiffre_affaires|floatformat:2 }}
-                            </td>
-
-                        </tr>
-
-                        {% empty %}
-
-                        <tr>
-                            <td colspan="4" class="text-center py-4 text-muted">
-                                <i class="bi bi-bar-chart fs-3 d-block mb-2"></i>
-                                Aucune vente enregistrée pour le moment.
-                            </td>
-                        </tr>
-
-                        {% endfor %}
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-
-    </div>
-
-    <!-- LOTS QUI EXPIRENT -->
-    <div class="card border-0 shadow-sm mb-4">
-
-        <div class="card-header bg-white py-3">
-            <h5 class="fw-bold mb-0">
-                <i class="bi bi-exclamation-triangle text-warning"></i>
-                Médicaments proches de la péremption
-            </h5>
-            <small class="text-muted">
-                Lots dont la date d'expiration est dans les 30 prochains jours.
-            </small>
+            <span class="badge-top">Top 5</span>
         </div>
 
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="px-3">Rang</th>
+                        <th>Médicament</th>
+                        <th>Quantité vendue</th>
+                        <th class="text-end pe-3">Chiffre d'affaires</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for medicament in top_medicaments %}
+                    <tr>
+                        <td class="px-3">
+                            {% if forloop.counter == 1 %}
+                                <span class="rang-badge rang-1">
+                                    <i class="bi bi-trophy-fill"></i> 1er
+                                </span>
+                            {% elif forloop.counter == 2 %}
+                                <span class="rang-badge rang-2">2e</span>
+                            {% elif forloop.counter == 3 %}
+                                <span class="rang-badge rang-3">3e</span>
+                            {% else %}
+                                <span class="rang-badge rang-other">{{ forloop.counter }}e</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-semibold">{{ medicament.produit__name }}</div>
+                            <small class="text-muted">
+                                {{ medicament.produit__dosage|default:"Dosage non renseigné" }}
+                            </small>
+                        </td>
+                        <td>
+                            <span class="qte-badge">{{ medicament.quantite_vendue }}</span>
+                            <small class="text-muted">unités</small>
+                        </td>
+                        <td class="fw-semibold text-success text-end pe-3">
+                            {{ medicament.chiffre_affaires|floatformat:2 }}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center py-5 text-muted">
+                            <i class="bi bi-bar-chart fs-2 d-block mb-2"></i>
+                            Aucune vente enregistrée pour le moment.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
 
-                <thead class="table-light">
+    <!-- ========== LOTS QUI EXPIRENT ========== -->
+    <div class="data-card data-card-warning mb-4">
+
+        <div class="data-card-header">
+            <div>
+                <h5 class="data-card-titre">
+                    <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                    Médicaments proches de la péremption
+                </h5>
+                <small class="data-card-sub">
+                    Lots dont la date d'expiration est dans les 30 prochains jours.
+                </small>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
                     <tr>
                         <th class="px-3">Médicament</th>
                         <th>Numéro de lot</th>
                         <th>Quantité restante</th>
-                        <th>Date d'expiration</th>
+                        <th class="text-end pe-3">Date d'expiration</th>
                     </tr>
                 </thead>
-
                 <tbody>
                     {% for lot in lots_expiration %}
-                    <tr>
-                        <td class="px-3 fw-semibold">
-                            {{ lot.produit.name }}
-                        </td>
-
-                        <td>{{ lot.numero_lot }}</td>
-
-                        <td>{{ lot.quantite }}</td>
-
+                    <tr class="ligne-warning">
+                        <td class="px-3 fw-semibold">{{ lot.produit.name }}</td>
                         <td>
-                            <span class="badge bg-warning text-dark">
+                            <span class="lot-badge">{{ lot.numero_lot }}</span>
+                        </td>
+                        <td>
+                            <span class="fw-bold">{{ lot.quantite }}</span>
+                            <small class="text-muted">unités</small>
+                        </td>
+                        <td class="text-end pe-3">
+                            <span class="expiration-badge">
+                                <i class="bi bi-calendar-x"></i>
                                 {{ lot.date_expiration|date:"d/m/Y" }}
                             </span>
                         </td>
                     </tr>
-
                     {% empty %}
                     <tr>
-                        <td colspan="4" class="text-center text-muted py-4">
+                        <td colspan="4" class="text-center text-muted py-5">
+                            <i class="bi bi-check-circle text-success fs-2 d-block mb-2"></i>
                             Aucun lot proche de la péremption.
                         </td>
                     </tr>
                     {% endfor %}
                 </tbody>
-
             </table>
         </div>
     </div>
 
 </div>
+
+<!-- ========== ANIMATIONS JS ========== -->
+<script>
+  (function () {
+    'use strict';
+
+    // --- Animation d'apparition au scroll (IntersectionObserver) ---
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('apparait');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+
+    document.querySelectorAll(
+      '.stat-card, .finance-card, .mini-card, .data-card, .section-titre, .entete-dashboard'
+    ).forEach((el) => {
+      el.classList.add('a-animer');
+      observer.observe(el);
+    });
+
+    // --- Animation des compteurs numériques ---
+    const animerCompteur = (el) => {
+      const texte = el.textContent.trim();
+      const nombre = parseFloat(texte.replace(/[^\d.-]/g, ''));
+      if (isNaN(nombre) || nombre === 0) return;
+
+      const duree = 900;
+      const debut = performance.now();
+      const estDecimal = texte.includes('.') || texte.includes(',');
+
+      const step = (now) => {
+        const progression = Math.min((now - debut) / duree, 1);
+        const easeOut = 1 - Math.pow(1 - progression, 3);
+        const valeur = nombre * easeOut;
+
+        el.textContent = estDecimal
+          ? valeur.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          : Math.round(valeur).toLocaleString('fr-FR');
+
+        if (progression < 1) requestAnimationFrame(step);
+        else el.textContent = texte; // valeur finale exacte
+      };
+      requestAnimationFrame(step);
+    };
+
+    const compteurs = document.querySelectorAll(
+      '.stat-value, .finance-value, .mini-value'
+    );
+    const obsCompteur = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          animerCompteur(entry.target);
+          obsCompteur.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    compteurs.forEach((c) => obsCompteur.observe(c));
+
+    // --- Survol de ligne de tableau (effet subtil) ---
+    document.querySelectorAll('table tbody tr').forEach((tr) => {
+      tr.addEventListener('mouseenter', () => tr.classList.add('survol'));
+      tr.addEventListener('mouseleave', () => tr.classList.remove('survol'));
+    });
+
+  })();
+</script>
+
+<!-- ========== STYLE (à déplacer dans app.css) ========== -->
+<style>
+  /* ---------- VARIABLES ---------- */
+  .dashboard {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --bordure     : #e2e9ec;
+    --ombre       : 0 4px 20px rgba(0,0,0,.06);
+    --transition  : .32s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ---------- EN-TÊTE ---------- */
+  .entete-dashboard .titre-page {
+    color: var(--vert-fonce);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .badge-date-dashboard {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    background: var(--vert-clair);
+    color: var(--vert-fonce);
+    padding: .5rem 1rem;
+    border-radius: 30px;
+    font-size: .85rem;
+    font-weight: 600;
+    border: 1px solid rgba(26,127,90,.15);
+    transition: background var(--transition), transform var(--transition);
+  }
+  .badge-date-dashboard:hover {
+    background: #d4efe5;
+    transform: translateY(-1px);
+  }
+
+  /* ---------- TITRES DE SECTION ---------- */
+  .section-titre {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    font-weight: 700;
+    font-size: 1.02rem;
+    color: var(--vert-fonce);
+    margin: 0 0 1rem;
+    padding-left: .25rem;
+    border-left: 4px solid var(--vert-pharma);
+    padding: .1rem .6rem;
+  }
+  .section-titre i {
+    color: var(--vert-pharma);
+    font-size: 1.1rem;
+  }
+
+  /* ---------- CARTES STATISTIQUES ---------- */
+  .stat-card {
+    position: relative;
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid var(--bordure);
+    box-shadow: var(--ombre);
+    overflow: hidden;
+    transition: transform var(--transition), box-shadow var(--transition);
+    height: 100%;
+  }
+  .stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 32px rgba(26,127,90,.14);
+  }
+  .stat-card-body {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 1.35rem 1.4rem 1.1rem;
+    gap: 1rem;
+  }
+  .stat-label {
+    font-size: .82rem;
+    color: #6b7c85;
+    margin: 0 0 .4rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+  }
+  .stat-value {
+    font-size: 1.9rem;
+    font-weight: 800;
+    margin: 0 0 .25rem;
+    color: #1e2a32;
+    line-height: 1.1;
+  }
+  .stat-desc {
+    font-size: .76rem;
+    color: #8a9aa3;
+  }
+  .stat-icon {
+    width: 52px; height: 52px;
+    display: grid; place-items: center;
+    border-radius: 14px;
+    font-size: 1.45rem;
+    flex-shrink: 0;
+    transition: transform var(--transition);
+  }
+  .stat-card:hover .stat-icon { transform: scale(1.08) rotate(-4deg); }
+
+  /* Couleurs des cartes stats */
+  .stat-primary .stat-icon { background: rgba(13,110,253,.1); color: #0d6efd; }
+  .stat-info    .stat-icon { background: rgba(13,202,240,.12); color: #0dcaf0; }
+  .stat-success .stat-icon { background: rgba(25,135,84,.1); color: #198754; }
+  .stat-warning .stat-icon { background: rgba(255,193,7,.15); color: #d39e00; }
+
+  .stat-progress {
+    height: 3px;
+    width: 100%;
+    background: linear-gradient(90deg, var(--vert-pharma), var(--vert-hover));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .6s ease .2s;
+  }
+  .stat-card.apparait .stat-progress { transform: scaleX(1); }
+
+  .stat-primary .stat-progress { background: linear-gradient(90deg, #0d6efd, #4dabf7); }
+  .stat-info    .stat-progress { background: linear-gradient(90deg, #0dcaf0, #6ee7f9); }
+  .stat-success .stat-progress { background: linear-gradient(90deg, #198754, #4ddb8f); }
+  .stat-warning .stat-progress { background: linear-gradient(90deg, #ffc107, #ffd95c); }
+
+  /* ---------- CARTES FINANCE ---------- */
+  .finance-card {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    background: #fff;
+    border-radius: 18px;
+    padding: 1.5rem 1.6rem;
+    border: 1px solid var(--bordure);
+    box-shadow: var(--ombre);
+    transition: transform var(--transition), box-shadow var(--transition);
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+  .finance-card::before {
+    content: '';
+    position: absolute;
+    top: -40%; right: -10%;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    opacity: .06;
+    transition: opacity var(--transition), transform var(--transition);
+  }
+  .finance-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 36px rgba(0,0,0,.1);
+  }
+  .finance-card:hover::before { opacity: .1; transform: scale(1.1); }
+
+  .finance-jour::before  { background: #198754; }
+  .finance-total::before { background: #0d6efd; }
+
+  .finance-icon {
+    width: 60px; height: 60px;
+    display: grid; place-items: center;
+    border-radius: 16px;
+    font-size: 1.6rem;
+    flex-shrink: 0;
+    transition: transform var(--transition);
+  }
+  .finance-jour  .finance-icon { background: rgba(25,135,84,.12); color: #198754; }
+  .finance-total .finance-icon { background: rgba(13,110,253,.12); color: #0d6efd; }
+  .finance-card:hover .finance-icon { transform: scale(1.1) rotate(6deg); }
+
+  .finance-label {
+    font-size: .82rem;
+    color: #6b7c85;
+    margin: 0 0 .35rem;
+    font-weight: 500;
+  }
+  .finance-value {
+    font-size: 1.85rem;
+    font-weight: 800;
+    margin: 0 0 .2rem;
+    line-height: 1.1;
+  }
+  .finance-jour  .finance-value { color: #198754; }
+  .finance-total .finance-value { color: #0d6efd; }
+  .finance-desc { font-size: .76rem; color: #8a9aa3; }
+
+  /* ---------- MINI CARTES (STOCK) ---------- */
+  .mini-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    background: #fff;
+    border-radius: 14px;
+    border: 1px solid var(--bordure);
+    box-shadow: var(--ombre);
+    padding: 1.2rem 1.3rem;
+    height: 100%;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .mini-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(0,0,0,.09);
+  }
+  .mini-label {
+    font-size: .8rem;
+    color: #6b7c85;
+    margin: 0 0 .35rem;
+    font-weight: 500;
+  }
+  .mini-value {
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin: 0 0 .2rem;
+    line-height: 1.1;
+  }
+  .mini-desc { font-size: .75rem; color: #8a9aa3; }
+  .mini-icon {
+    width: 44px; height: 44px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    background: #f4f7f9;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+    transition: transform var(--transition);
+  }
+  .mini-card:hover .mini-icon { transform: scale(1.1); }
+
+  /* ---------- CARTES DE DONNÉES (TABLES) ---------- */
+  .data-card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid var(--bordure);
+    box-shadow: var(--ombre);
+    overflow: hidden;
+    transition: box-shadow var(--transition);
+  }
+  .data-card:hover { box-shadow: 0 10px 28px rgba(0,0,0,.08); }
+
+  .data-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.15rem 1.4rem;
+    border-bottom: 1px solid var(--bordure);
+    background: linear-gradient(180deg, #fbfdfc, #fff);
+    flex-wrap: wrap;
+    gap: .8rem;
+  }
+  .data-card-titre {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 .2rem;
+    color: var(--vert-fonce);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .data-card-sub {
+    font-size: .78rem;
+    color: #8a9aa3;
+  }
+  .data-card-warning .data-card-header {
+    background: linear-gradient(180deg, #fffbf0, #fff);
+    border-bottom-color: #ffe9b8;
+  }
+
+  .btn-voir-tout {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--vert-pharma);
+    padding: .4rem .85rem;
+    border-radius: 20px;
+    background: var(--vert-clair);
+    transition: background var(--transition), transform var(--transition), color var(--transition);
+    text-decoration: none;
+  }
+  .btn-voir-tout:hover {
+    background: var(--vert-hover);
+    color: #fff;
+    transform: translateX(3px);
+  }
+  .btn-voir-tout i { transition: transform var(--transition); }
+  .btn-voir-tout:hover i { transform: translateX(3px); }
+
+  .badge-top {
+    background: var(--vert-pharma);
+    color: #fff;
+    font-size: .78rem;
+    font-weight: 700;
+    padding: .4rem .9rem;
+    border-radius: 20px;
+    letter-spacing: .03em;
+  }
+
+  /* ---------- TABLEAUX ---------- */
+  .data-card table { width: 100%; border-collapse: collapse; }
+  .data-card thead th {
+    background: #f8fafb;
+    color: #4a5b64;
+    font-weight: 600;
+    font-size: .76rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    padding: .8rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--bordure);
+  }
+  .data-card tbody td {
+    padding: .85rem 1rem;
+    font-size: .9rem;
+    border-bottom: 1px solid #f1f4f6;
+    color: #2a3a44;
+    vertical-align: middle;
+    transition: background var(--transition);
+  }
+  .data-card tbody tr {
+    transition: background var(--transition), transform var(--transition);
+  }
+  .data-card tbody tr:hover td { background: #f4fbf8; }
+  .data-card tbody tr.survol { transform: scale(1.001); }
+  .data-card tbody tr:last-child td { border-bottom: none; }
+
+  /* Badges divers */
+  .badge-vente {
+    display: inline-block;
+    background: var(--vert-clair);
+    color: var(--vert-fonce);
+    font-weight: 700;
+    font-size: .78rem;
+    padding: .3rem .65rem;
+    border-radius: 8px;
+  }
+
+  .badge-paiement {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .76rem;
+    font-weight: 600;
+    padding: .32rem .7rem;
+    border-radius: 20px;
+  }
+  .badge-cash   { background: rgba(25,135,84,.12); color: #198754; }
+  .badge-mobile { background: rgba(13,110,253,.12); color: #0d6efd; }
+  .badge-carte  { background: rgba(13,202,240,.14); color: #0a8fa8; }
+
+  /* Badges de rang */
+  .rang-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    font-size: .78rem;
+    font-weight: 700;
+    padding: .32rem .7rem;
+    border-radius: 20px;
+  }
+  .rang-1     { background: linear-gradient(135deg, #ffd700, #ffb300); color: #5a3e00; }
+  .rang-2     { background: linear-gradient(135deg, #c0c8d0, #a8b3bc); color: #2c3a44; }
+  .rang-3     { background: linear-gradient(135deg, #e6a57a, #d98556); color: #4a2410; }
+  .rang-other { background: #f0f3f5; color: #6b7c85; }
+
+  .qte-badge {
+    display: inline-block;
+    background: rgba(13,110,253,.1);
+    color: #0d6efd;
+    font-weight: 700;
+    padding: .22rem .6rem;
+    border-radius: 8px;
+    font-size: .85rem;
+  }
+
+  .lot-badge {
+    display: inline-block;
+    font-family: monospace;
+    background: #f0f3f5;
+    color: #4a5b64;
+    font-size: .8rem;
+    padding: .25rem .6rem;
+    border-radius: 6px;
+  }
+
+  .expiration-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    background: rgba(255,193,7,.15);
+    color: #8a6100;
+    font-size: .8rem;
+    font-weight: 600;
+    padding: .32rem .7rem;
+    border-radius: 20px;
+  }
+  .ligne-warning td { background: #fffcf5; }
+  .ligne-warning:hover td { background: #fff7e6; }
+
+  /* ---------- ANIMATIONS D'APPARITION ---------- */
+  .a-animer {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity .6s ease, transform .6s cubic-bezier(.2,.7,.3,1);
+  }
+  .a-animer.apparait {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 767.98px) {
+    .stat-value  { font-size: 1.55rem; }
+    .finance-value { font-size: 1.5rem; }
+    .finance-card { padding: 1.2rem; gap: .9rem; }
+    .finance-icon { width: 50px; height: 50px; font-size: 1.35rem; }
+    .mini-value  { font-size: 1.35rem; }
+    .data-card-header { padding: 1rem; }
+    .data-card thead th { font-size: .7rem; padding: .65rem .7rem; }
+    .data-card tbody td { font-size: .84rem; padding: .7rem; }
+  }
+
+  /* ---------- ACCESSIBILITÉ ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
 
 {% endblock %}

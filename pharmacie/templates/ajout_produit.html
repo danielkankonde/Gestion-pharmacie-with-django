@@ -1,213 +1,388 @@
 {% extends "base_app.html" %}
+{% load static %}
 
 {% block titre %}Ajouter un médicament{% endblock %}
 
 {% block content %}
 
-<div class="container-fluid">
+<div class="container-fluid formulaire-page">
 
-    <!-- En-tête -->
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <!-- ========== EN-TÊTE ========== -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 entete-form">
 
         <div>
-            <h2 class="fw-bold mb-1">Ajouter un médicament</h2>
+            <h2 class="fw-bold mb-1 titre-page">
+                <i class="bi bi-capsule-plus text-success"></i> Ajouter un médicament
+            </h2>
             <p class="text-muted mb-0">
                 Enregistrez un nouveau médicament dans votre pharmacie.
             </p>
         </div>
 
-        <a href="{% url 'liste_produit' %}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Retour
+        <a href="{% url 'liste_produit' %}" class="btn-retour">
+            <i class="bi bi-arrow-left"></i> Retour à la liste
         </a>
 
     </div>
 
-    <!-- Formulaire -->
-    <div class="card border-0 shadow-sm">
+    <!-- ========== PROGRESSION (aperçu des sections) ========== -->
+    <div class="etapes-form mb-4">
+        <a href="#section-generale" class="etape active">
+            <span class="etape-num">1</span>
+            <span class="etape-txt">Général</span>
+        </a>
+        <span class="etape-ligne"></span>
+        <a href="#section-commerciale" class="etape">
+            <span class="etape-num">2</span>
+            <span class="etape-txt">Commercial</span>
+        </a>
+        <span class="etape-ligne"></span>
+        <a href="#section-description" class="etape">
+            <span class="etape-num">3</span>
+            <span class="etape-txt">Description</span>
+        </a>
+        <span class="etape-ligne"></span>
+        <a href="#section-options" class="etape">
+            <span class="etape-num">4</span>
+            <span class="etape-txt">Options</span>
+        </a>
+    </div>
 
-        <div class="card-header bg-white py-3">
-            <h5 class="fw-bold mb-0">
-                <i class="bi bi-capsule text-primary"></i>
-                Informations du médicament
-            </h5>
+    <!-- ========== FORMULAIRE ========== -->
+    <div class="form-card">
+
+        <div class="form-card-header">
+            <div class="form-card-header-icon">
+                <i class="bi bi-capsule"></i>
+            </div>
+            <div>
+                <h5 class="form-card-titre">Informations du médicament</h5>
+                <small class="form-card-sub">
+                    Remplissez les champs ci-dessous. Les champs marqués d'un
+                    <span class="text-danger fw-bold">*</span> sont obligatoires.
+                </small>
+            </div>
         </div>
 
-        <div class="card-body p-4">
+        <div class="form-card-body">
 
-            <form method="POST" enctype="multipart/form-data">
+            <form method="POST" enctype="multipart/form-data" id="form-medicament" novalidate>
 
                 {% csrf_token %}
 
                 <!-- Erreurs générales -->
                 {% if form.non_field_errors %}
-                    <div class="alert alert-danger">
-                        {{ form.non_field_errors }}
+                    <div class="alerte-form alerte-danger">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <div>{{ form.non_field_errors }}</div>
                     </div>
                 {% endif %}
 
-                <!-- Informations générales -->
-                <h6 class="text-primary fw-bold mb-3">
-                    Informations générales
-                </h6>
+                <!-- ================= SECTION 1 ================= -->
+                <section class="form-section" id="section-generale">
 
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            {{ form.name.label }} <span class="text-danger">*</span>
-                        </label>
-                        {{ form.name }}
-                        <div class="text-danger small">{{ form.name.errors }}</div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            {{ form.dci.label }}
-                        </label>
-                        {{ form.dci }}
-                        <div class="text-danger small">{{ form.dci.errors }}</div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            {{ form.dosage.label }}
-                        </label>
-                        {{ form.dosage }}
-                        <div class="text-danger small">{{ form.dosage.errors }}</div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            {{ form.forme.label }}
-                        </label>
-                        {{ form.forme }}
-                        <div class="text-danger small">{{ form.forme.errors }}</div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            {{ form.categorie.label }} <span class="text-danger">*</span>
-                        </label>
-                        {{ form.categorie }}
-                        <div class="text-danger small">{{ form.categorie.errors }}</div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            {{ form.code_barres.label }}
-                        </label>
-                        {{ form.code_barres }}
-                        <div class="text-danger small">{{ form.code_barres.errors }}</div>
-                    </div>
-
-                </div>
-
-                <hr class="my-4">
-
-                <!-- Informations commerciales -->
-                <h6 class="text-primary fw-bold mb-3">
-                    Informations commerciales et stock
-                </h6>
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            {{ form.prix_vente.label }} <span class="text-danger">*</span>
-                        </label>
-                        <div class="input-group">
-                            {{ form.prix_vente }}
-                            <span class="input-group-text">CDF</span>
+                    <div class="form-section-header">
+                        <div class="form-section-icon icone-bleu">
+                            <i class="bi bi-info-circle"></i>
                         </div>
-                        <div class="text-danger small">{{ form.prix_vente.errors }}</div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">
-                            {{ form.seuil_alerte.label }}
-                        </label>
-                        {{ form.seuil_alerte }}
-                        <div class="form-text">
-                            Quantité minimale avant une alerte de stock.
+                        <div>
+                            <h6 class="form-section-titre">Informations générales</h6>
+                            <small class="form-section-sub">
+                                Identification et classification du médicament.
+                            </small>
                         </div>
-                        <div class="text-danger small">{{ form.seuil_alerte.errors }}</div>
                     </div>
 
-                </div>
+                    <div class="row g-3">
 
-                <hr class="my-4">
-
-                <!-- Description -->
-                <h6 class="text-primary fw-bold mb-3">
-                    Description et image
-                </h6>
-
-                <div class="row g-3">
-
-                    <div class="col-12">
-                        <label class="form-label fw-semibold">
-                            {{ form.description.label }}
-                        </label>
-                        {{ form.description }}
-                        <div class="text-danger small">{{ form.description.errors }}</div>
-                    </div>
-
-                    <div class="col-12">
-                        <label class="form-label fw-semibold">
-                            {{ form.image.label }}
-                        </label>
-                        {{ form.image }}
-                        <div class="text-danger small">{{ form.image.errors }}</div>
-                    </div>
-
-                </div>
-
-                <hr class="my-4">
-
-                <!-- Options -->
-                <h6 class="text-primary fw-bold mb-3">
-                    Paramètres du médicament
-                </h6>
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-                        <div class="form-check">
-                            {{ form.sous_ordonnance }}
-                            <label class="form-check-label">
-                                {{ form.sous_ordonnance.label }}
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ form.name.id_for_label }}">
+                                {{ form.name.label }}
+                                <span class="text-danger">*</span>
                             </label>
+                            <div class="champ-form">{{ form.name }}</div>
+                            {% if form.name.errors %}
+                                <div class="erreur-form">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.name.errors.0 }}
+                                </div>
+                            {% endif %}
                         </div>
-                        <div class="text-danger small">
-                            {{ form.sous_ordonnance.errors }}
-                        </div>
-                    </div>
 
-                    <div class="col-md-6">
-                        <div class="form-check">
-                            {{ form.actif }}
-                            <label class="form-check-label">
-                                {{ form.actif.label }}
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ form.dci.id_for_label }}">
+                                {{ form.dci.label }}
                             </label>
+                            <div class="champ-form">{{ form.dci }}</div>
+                            {% if form.dci.errors %}
+                                <div class="erreur-form">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.dci.errors.0 }}
+                                </div>
+                            {% endif %}
                         </div>
-                        <div class="text-danger small">
-                            {{ form.actif.errors }}
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ form.dosage.id_for_label }}">
+                                {{ form.dosage.label }}
+                            </label>
+                            <div class="champ-form">{{ form.dosage }}</div>
+                            {% if form.dosage.errors %}
+                                <div class="erreur-form">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.dosage.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ form.forme.id_for_label }}">
+                                {{ form.forme.label }}
+                            </label>
+                            <div class="champ-form">{{ form.forme }}</div>
+                            {% if form.forme.errors %}
+                                <div class="erreur-form">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.forme.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ form.categorie.id_for_label }}">
+                                {{ form.categorie.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            <div class="champ-form">{{ form.categorie }}</div>
+                            {% if form.categorie.errors %}
+                                <div class="erreur-form">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.categorie.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ form.code_barres.id_for_label }}">
+                                {{ form.code_barres.label }}
+                            </label>
+                            <div class="champ-form">{{ form.code_barres }}</div>
+                            {% if form.code_barres.errors %}
+                                <div class="erreur-form">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.code_barres.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- ================= SECTION 2 ================= -->
+                <section class="form-section" id="section-commerciale">
+
+                    <div class="form-section-header">
+                        <div class="form-section-icon icone-vert">
+                            <i class="bi bi-cash-coin"></i>
+                        </div>
+                        <div>
+                            <h6 class="form-section-titre">Informations commerciales et stock</h6>
+                            <small class="form-section-sub">
+                                Prix de vente et seuil d'alerte de stock.
+                            </small>
                         </div>
                     </div>
 
-                </div>
+                    <div class="row g-3">
 
-                <!-- Boutons -->
-                <div class="d-flex justify-content-end gap-2 mt-4">
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ form.prix_vente.id_for_label }}">
+                                {{ form.prix_vente.label }}
+                                <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group champ-form-groupe">
+                                {{ form.prix_vente }}
+                                <span class="input-group-text devise">CDF</span>
+                            </div>
+                            {% if form.prix_vente.errors %}
+                                <div class="erreur-form">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.prix_vente.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
 
-                    <a href="{% url 'liste_produit' %}"
-                       class="btn btn-light border">
-                        Annuler
+                        <div class="col-md-6">
+                            <label class="form-label" for="{{ form.seuil_alerte.id_for_label }}">
+                                {{ form.seuil_alerte.label }}
+                            </label>
+                            <div class="champ-form">{{ form.seuil_alerte }}</div>
+                            <div class="aide-form">
+                                <i class="bi bi-info-circle"></i>
+                                Quantité minimale avant une alerte de stock.
+                            </div>
+                            {% if form.seuil_alerte.errors %}
+                                <div class="erreur-form">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.seuil_alerte.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- ================= SECTION 3 ================= -->
+                <section class="form-section" id="section-description">
+
+                    <div class="form-section-header">
+                        <div class="form-section-icon icone-violet">
+                            <i class="bi bi-file-text"></i>
+                        </div>
+                        <div>
+                            <h6 class="form-section-titre">Description et image</h6>
+                            <small class="form-section-sub">
+                                Ajoutez une description détaillée et une image du médicament.
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-12">
+                            <label class="form-label" for="{{ form.description.id_for_label }}">
+                                {{ form.description.label }}
+                            </label>
+                            <div class="champ-form">{{ form.description }}</div>
+                            {% if form.description.errors %}
+                                <div class="erreur-form">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.description.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label" for="{{ form.image.id_for_label }}">
+                                {{ form.image.label }}
+                            </label>
+                            <div class="upload-zone" id="upload-zone">
+                                <div class="upload-zone-contenu" id="upload-placeholder">
+                                    <i class="bi bi-cloud-arrow-up"></i>
+                                    <p class="mb-1">
+                                        <strong>Cliquez pour téléverser</strong> ou glissez une image ici
+                                    </p>
+                                    <small class="text-muted">PNG, JPG ou WEBP — max 5 Mo</small>
+                                </div>
+                                <div class="upload-zone-fichier" id="upload-fichier" style="display:none">
+                                    <img id="apercu-image" src="" alt="Aperçu">
+                                    <div class="upload-fichier-info">
+                                        <i class="bi bi-file-earmark-image"></i>
+                                        <span id="nom-fichier"></span>
+                                        <button type="button" class="btn-retirer" id="btn-retirer" title="Retirer l'image">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="upload-input-reel">{{ form.image }}</div>
+                            </div>
+                            {% if form.image.errors %}
+                                <div class="erreur-form">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.image.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- ================= SECTION 4 ================= -->
+                <section class="form-section" id="section-options">
+
+                    <div class="form-section-header">
+                        <div class="form-section-icon icone-orange">
+                            <i class="bi bi-sliders"></i>
+                        </div>
+                        <div>
+                            <h6 class="form-section-titre">Paramètres du médicament</h6>
+                            <small class="form-section-sub">
+                                Options de vente et état du médicament.
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label class="option-toggle" for="{{ form.sous_ordonnance.id_for_label }}">
+                                <div class="option-toggle-info">
+                                    <div class="option-toggle-icon icone-rouge">
+                                        <i class="bi bi-prescription2"></i>
+                                    </div>
+                                    <div>
+                                        <div class="option-toggle-titre">
+                                            {{ form.sous_ordonnance.label }}
+                                        </div>
+                                        <div class="option-toggle-desc">
+                                            Ce médicament nécessite une ordonnance.
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="toggle-switch">
+                                    {{ form.sous_ordonnance }}
+                                    <span class="toggle-slider"></span>
+                                </div>
+                            </label>
+                            {% if form.sous_ordonnance.errors %}
+                                <div class="erreur-form mt-2">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.sous_ordonnance.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="option-toggle" for="{{ form.actif.id_for_label }}">
+                                <div class="option-toggle-info">
+                                    <div class="option-toggle-icon icone-vert">
+                                        <i class="bi bi-check2-circle"></i>
+                                    </div>
+                                    <div>
+                                        <div class="option-toggle-titre">
+                                            {{ form.actif.label }}
+                                        </div>
+                                        <div class="option-toggle-desc">
+                                            Le médicament est disponible à la vente.
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="toggle-switch">
+                                    {{ form.actif }}
+                                    <span class="toggle-slider"></span>
+                                </div>
+                            </label>
+                            {% if form.actif.errors %}
+                                <div class="erreur-form mt-2">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    {{ form.actif.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- ========== ACTIONS ========== -->
+                <div class="form-actions">
+
+                    <a href="{% url 'liste_produit' %}" class="btn-annuler">
+                        <i class="bi bi-x-lg"></i> Annuler
                     </a>
 
-                    <button type="submit" class="btn btn-primary px-4">
-                        <i class="bi bi-check-circle"></i>
-                        Enregistrer le médicament
+                    <button type="submit" class="btn-enregistrer" id="btn-submit">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>Enregistrer le médicament</span>
                     </button>
 
                 </div>
@@ -218,5 +393,733 @@
     </div>
 
 </div>
+
+<!-- ========== SCRIPT ========== -->
+<script>
+  (function () {
+    'use strict';
+
+    /* ---------- 1. Navigation entre les étapes (scroll smooth) ---------- */
+    document.querySelectorAll('.etape').forEach(function (lien) {
+      lien.addEventListener('click', function (e) {
+        e.preventDefault();
+        var cible = document.querySelector(this.getAttribute('href'));
+        if (cible) {
+          cible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+
+    /* ---------- 2. Mise en évidence de l'étape active au scroll ---------- */
+    var sections = document.querySelectorAll('.form-section');
+    var etapes   = document.querySelectorAll('.etape');
+
+    var observerSections = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          etapes.forEach(function (e) { e.classList.remove('active'); });
+          var id = entry.target.id;
+          var etapeActive = document.querySelector('.etape[href="#' + id + '"]');
+          if (etapeActive) etapeActive.classList.add('active');
+        }
+      });
+    }, { threshold: 0.35, rootMargin: '-100px 0px -55% 0px' });
+
+    sections.forEach(function (s) { observerSections.observe(s); });
+
+    /* ---------- 3. Animation d'apparition des sections ---------- */
+    var obsApparait = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('apparait');
+          obsApparait.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.form-section, .form-card, .etapes-form').forEach(function (el) {
+      el.classList.add('a-animer');
+      obsApparait.observe(el);
+    });
+
+    /* ---------- 4. Upload d'image avec aperçu ---------- */
+    var inputImage = document.querySelector('#{{ form.image.id_for_label }}');
+    var zone      = document.getElementById('upload-zone');
+    var placeholder = document.getElementById('upload-placeholder');
+    var fichierBox  = document.getElementById('upload-fichier');
+    var apercu      = document.getElementById('apercu-image');
+    var nomFichier  = document.getElementById('nom-fichier');
+    var btnRetirer  = document.getElementById('btn-retirer');
+
+    if (inputImage && zone) {
+      // Cacher l'input natif et l'utiliser via la zone cliquable
+      inputImage.style.display = 'none';
+
+      zone.addEventListener('click', function (e) {
+        if (e.target === btnRetirer || btnRetirer.contains(e.target)) return;
+        inputImage.click();
+      });
+
+      // Drag & drop
+      ['dragenter', 'dragover'].forEach(function (evt) {
+        zone.addEventListener(evt, function (e) {
+          e.preventDefault();
+          zone.classList.add('drag-over');
+        });
+      });
+      ['dragleave', 'drop'].forEach(function (evt) {
+        zone.addEventListener(evt, function (e) {
+          e.preventDefault();
+          zone.classList.remove('drag-over');
+        });
+      });
+      zone.addEventListener('drop', function (e) {
+        var fichiers = e.dataTransfer.files;
+        if (fichiers.length) {
+          inputImage.files = fichiers;
+          afficherApercu(fichiers[0]);
+        }
+      });
+
+      inputImage.addEventListener('change', function () {
+        if (this.files.length) afficherApercu(this.files[0]);
+      });
+
+      function afficherApercu(fichier) {
+        if (!fichier.type.startsWith('image/')) {
+          alert('Veuillez sélectionner une image valide.');
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          apercu.src = e.target.result;
+          nomFichier.textContent = fichier.name;
+          placeholder.style.display = 'none';
+          fichierBox.style.display  = 'flex';
+        };
+        reader.readAsDataURL(fichier);
+      }
+
+      btnRetirer.addEventListener('click', function (e) {
+        e.stopPropagation();
+        inputImage.value = '';
+        apercu.src = '';
+        placeholder.style.display = 'flex';
+        fichierBox.style.display  = 'none';
+      });
+    }
+
+    /* ---------- 5. Validation visuelle du bouton submit ---------- */
+    var form = document.getElementById('form-medicament');
+    var btn  = document.getElementById('btn-submit');
+
+    form.addEventListener('submit', function (e) {
+      var champsObligatoires = form.querySelectorAll('[required]');
+      var valide = true;
+
+      champsObligatoires.forEach(function (champ) {
+        if (!champ.value.trim()) {
+          valide = false;
+          champ.classList.add('champ-erreur');
+          champ.addEventListener('input', function handler() {
+            champ.classList.remove('champ-erreur');
+            champ.removeEventListener('input', handler);
+          });
+        }
+      });
+
+      if (valide) {
+        btn.classList.add('chargement');
+        btn.disabled = true;
+        btn.querySelector('span').textContent = 'Enregistrement...';
+        setTimeout(function () {
+          btn.classList.remove('chargement');
+          btn.disabled = false;
+          btn.querySelector('span').textContent = 'Enregistrer le médicament';
+        }, 8000);
+      } else {
+        e.preventDefault();
+        var premierErreur = form.querySelector('.champ-erreur');
+        if (premierErreur) premierErreur.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+
+    /* ---------- 6. Focus animé sur les champs ---------- */
+    document.querySelectorAll('.champ-form input, .champ-form select, .champ-form textarea').forEach(function (champ) {
+      champ.addEventListener('focus', function () {
+        var wrap = this.closest('.champ-form') || this.closest('.champ-form-groupe');
+        if (wrap) wrap.classList.add('focus');
+      });
+      champ.addEventListener('blur', function () {
+        var wrap = this.closest('.champ-form') || this.closest('.champ-form-groupe');
+        if (wrap) wrap.classList.remove('focus');
+      });
+    });
+
+  })();
+</script>
+
+<!-- ========== STYLE (à déplacer dans app.css) ========== -->
+<style>
+  /* ---------- VARIABLES ---------- */
+  .formulaire-page {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --bleu        : #0d6efd;
+    --bordure     : #e2e9ec;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --ombre       : 0 4px 20px rgba(0,0,0,.06);
+    --transition  : .3s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ---------- EN-TÊTE ---------- */
+  .entete-form .titre-page {
+    color: var(--vert-fonce);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .btn-retour {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .55rem 1.1rem;
+    background: #fff;
+    border: 1.5px solid var(--bordure);
+    border-radius: 10px;
+    color: var(--texte);
+    font-weight: 600;
+    font-size: .87rem;
+    text-decoration: none;
+    transition: background var(--transition), transform var(--transition), border-color var(--transition), color var(--transition);
+  }
+  .btn-retour:hover {
+    background: var(--vert-clair);
+    border-color: var(--vert-pharma);
+    color: var(--vert-fonce);
+    transform: translateX(-3px);
+  }
+
+  /* ---------- ÉTAPES DE PROGRESSION ---------- */
+  .etapes-form {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid var(--bordure);
+    border-radius: 14px;
+    padding: .9rem 1.2rem;
+    box-shadow: var(--ombre);
+  }
+  .etape {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    text-decoration: none;
+    color: var(--texte-doux);
+    font-size: .82rem;
+    font-weight: 600;
+    padding: .35rem .8rem;
+    border-radius: 20px;
+    transition: background var(--transition), color var(--transition), transform var(--transition);
+  }
+  .etape:hover { background: var(--vert-clair); color: var(--vert-fonce); }
+  .etape.active { background: var(--vert-pharma); color: #fff; }
+  .etape-num {
+    width: 22px; height: 22px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: rgba(26,127,90,.12);
+    color: var(--vert-fonce);
+    font-size: .72rem;
+    font-weight: 700;
+    transition: background var(--transition), color var(--transition);
+  }
+  .etape.active .etape-num {
+    background: rgba(255,255,255,.25);
+    color: #fff;
+  }
+  .etape-ligne {
+    flex: 0 1 40px;
+    height: 2px;
+    background: var(--bordure);
+    border-radius: 2px;
+  }
+
+  /* ---------- CARTE FORMULAIRE ---------- */
+  .form-card {
+    background: #fff;
+    border-radius: 18px;
+    border: 1px solid var(--bordure);
+    box-shadow: 0 6px 28px rgba(0,0,0,.07);
+    overflow: hidden;
+  }
+  .form-card-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.4rem 1.8rem;
+    background: linear-gradient(135deg, #f0faf6, #ffffff);
+    border-bottom: 1px solid var(--bordure);
+  }
+  .form-card-header-icon {
+    width: 48px; height: 48px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff;
+    border-radius: 14px;
+    font-size: 1.4rem;
+    box-shadow: 0 8px 20px -6px rgba(26,127,90,.5);
+    flex-shrink: 0;
+  }
+  .form-card-titre {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--vert-fonce);
+    margin: 0;
+  }
+  .form-card-sub {
+    font-size: .82rem;
+    color: var(--texte-doux);
+  }
+  .form-card-body { padding: 1.8rem; }
+
+  /* ---------- SECTIONS ---------- */
+  .form-section {
+    padding: 1.6rem 0;
+    border-bottom: 1px dashed #e2e9ec;
+    scroll-margin-top: 90px;
+  }
+  .form-section:last-of-type { border-bottom: none; }
+
+  .form-section-header {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    margin-bottom: 1.3rem;
+  }
+  .form-section-icon {
+    width: 42px; height: 42px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+  .icone-bleu   { background: rgba(13,110,253,.1); color: var(--bleu); }
+  .icone-vert   { background: rgba(26,127,90,.1);  color: var(--vert-pharma); }
+  .icone-violet { background: rgba(111,66,193,.1); color: #6f42c1; }
+  .icone-orange { background: rgba(253,126,20,.12);color: #fd7e14; }
+  .icone-rouge  { background: rgba(220,53,69,.1);  color: #dc3545; }
+
+  .form-section-titre {
+    font-size: .97rem;
+    font-weight: 700;
+    color: var(--texte);
+    margin: 0 0 .15rem;
+  }
+  .form-section-sub {
+    font-size: .78rem;
+    color: var(--texte-doux);
+  }
+
+  /* ---------- CHAMPS ---------- */
+  .form-label {
+    font-size: .85rem;
+    font-weight: 600;
+    color: #2a3a44;
+    margin-bottom: .45rem;
+    display: block;
+  }
+
+  .champ-form,
+  .champ-form-groupe {
+    position: relative;
+    transition: transform var(--transition);
+  }
+  .champ-form.focus,
+  .champ-form-groupe.focus {
+    transform: translateY(-1px);
+  }
+
+  .champ-form input,
+  .champ-form select,
+  .champ-form textarea,
+  .champ-form-groupe input {
+    width: 100%;
+    padding: .78rem 1rem;
+    border: 1.6px solid var(--bordure);
+    border-radius: 11px;
+    font-size: .92rem;
+    color: var(--texte);
+    background: #fafcfb;
+    transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+    outline: none;
+  }
+  .champ-form textarea {
+    min-height: 110px;
+    resize: vertical;
+  }
+  .champ-form input:focus,
+  .champ-form select:focus,
+  .champ-form textarea:focus,
+  .champ-form-groupe input:focus {
+    border-color: var(--vert-pharma);
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(26,127,90,.12);
+  }
+  .champ-form input:hover:not(:focus),
+  .champ-form select:hover:not(:focus),
+  .champ-form textarea:hover:not(:focus) {
+    border-color: #c8d8d2;
+  }
+  .champ-form input.champ-erreur,
+  .champ-form select.champ-erreur {
+    border-color: #dc3545 !important;
+    background: #fff5f5 !important;
+    animation: shake 0.4s ease;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-5px); }
+    75%      { transform: translateX(5px); }
+  }
+
+  .champ-form-groupe {
+    display: flex;
+    border: 1.6px solid var(--bordure);
+    border-radius: 11px;
+    overflow: hidden;
+    transition: border-color var(--transition), box-shadow var(--transition);
+    background: #fafcfb;
+  }
+  .champ-form-groupe:focus-within {
+    border-color: var(--vert-pharma);
+    box-shadow: 0 0 0 4px rgba(26,127,90,.12);
+    background: #fff;
+  }
+  .champ-form-groupe input {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  .devise {
+    background: var(--vert-clair);
+    color: var(--vert-fonce);
+    font-weight: 700;
+    font-size: .84rem;
+    border: none;
+    padding: 0 1rem;
+    display: flex;
+    align-items: center;
+  }
+
+  /* ---------- AIDES ET ERREURS ---------- */
+  .aide-form {
+    font-size: .78rem;
+    color: var(--texte-doux);
+    margin-top: .4rem;
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+  }
+  .aide-form i { color: var(--vert-pharma); }
+  .erreur-form {
+    font-size: .8rem;
+    color: #dc3545;
+    font-weight: 500;
+    margin-top: .4rem;
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .alerte-form {
+    display: flex;
+    gap: .6rem;
+    padding: .9rem 1.1rem;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    font-size: .88rem;
+    border-left: 4px solid;
+    animation: slideIn .35s ease;
+  }
+  .alerte-danger {
+    background: #fdecec;
+    color: #a52a2a;
+    border-color: #dc3545;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-12px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ---------- ZONE D'UPLOAD ---------- */
+  .upload-zone {
+    position: relative;
+    border: 2px dashed #c8d8d2;
+    border-radius: 14px;
+    padding: 2rem 1rem;
+    text-align: center;
+    background: #fafcfb;
+    cursor: pointer;
+    transition: border-color var(--transition), background var(--transition), transform var(--transition);
+  }
+  .upload-zone:hover,
+  .upload-zone.drag-over {
+    border-color: var(--vert-pharma);
+    background: var(--vert-clair);
+  }
+  .upload-zone.drag-over { transform: scale(1.01); }
+
+  .upload-zone-contenu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .4rem;
+    color: var(--texte-doux);
+  }
+  .upload-zone-contenu i {
+    font-size: 2.2rem;
+    color: var(--vert-pharma);
+    transition: transform var(--transition);
+  }
+  .upload-zone:hover .upload-zone-contenu i { transform: translateY(-4px); }
+  .upload-zone-contenu p { font-size: .9rem; margin: 0; color: var(--texte); }
+  .upload-zone-contenu small { font-size: .76rem; }
+
+  .upload-zone-fichier {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .8rem;
+  }
+  .upload-zone-fichier img {
+    max-width: 180px;
+    max-height: 180px;
+    border-radius: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.1);
+    object-fit: cover;
+  }
+  .upload-fichier-info {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: #fff;
+    padding: .4rem .8rem;
+    border-radius: 20px;
+    font-size: .82rem;
+    border: 1px solid var(--bordure);
+    color: var(--texte);
+  }
+  .upload-fichier-info i { color: var(--vert-pharma); }
+  .btn-retirer {
+    border: none;
+    background: #fdecec;
+    color: #dc3545;
+    width: 24px; height: 24px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background var(--transition), transform var(--transition);
+  }
+  .btn-retirer:hover { background: #dc3545; color: #fff; transform: scale(1.1); }
+  .upload-input-reel { display: none; }
+
+  /* ---------- OPTION TOGGLE (interrupteur) ---------- */
+  .option-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.2rem;
+    background: #fafcfb;
+    border: 1.6px solid var(--bordure);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: border-color var(--transition), background var(--transition), transform var(--transition);
+  }
+  .option-toggle:hover {
+    border-color: #c8d8d2;
+    background: #fff;
+    transform: translateY(-1px);
+  }
+  .option-toggle-info {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+  }
+  .option-toggle-icon {
+    width: 42px; height: 42px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+  }
+  .option-toggle-titre {
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--texte);
+  }
+  .option-toggle-desc {
+    font-size: .77rem;
+    color: var(--texte-doux);
+    margin-top: 2px;
+  }
+
+  /* Switch personnalisé */
+  .toggle-switch {
+    position: relative;
+    width: 48px;
+    height: 26px;
+    flex-shrink: 0;
+  }
+  .toggle-switch input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 100%; height: 100%;
+    margin: 0;
+    cursor: pointer;
+    z-index: 2;
+  }
+  .toggle-slider {
+    position: absolute;
+    inset: 0;
+    background: #d1dbe0;
+    border-radius: 26px;
+    transition: background var(--transition);
+  }
+  .toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 20px; height: 20px;
+    left: 3px; top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0,0,0,.2);
+    transition: transform var(--transition);
+  }
+  .toggle-switch input:checked + .toggle-slider {
+    background: var(--vert-pharma);
+  }
+  .toggle-switch input:checked + .toggle-slider::before {
+    transform: translateX(22px);
+  }
+  .toggle-switch input:focus + .toggle-slider {
+    box-shadow: 0 0 0 4px rgba(26,127,90,.15);
+  }
+
+  /* ---------- ACTIONS (boutons finaux) ---------- */
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: .8rem;
+    padding-top: 1.5rem;
+    margin-top: 1rem;
+    border-top: 2px solid #f1f4f6;
+    flex-wrap: wrap;
+  }
+  .btn-annuler {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .7rem 1.4rem;
+    background: #fff;
+    border: 1.5px solid var(--bordure);
+    border-radius: 10px;
+    color: var(--texte-doux);
+    font-weight: 600;
+    font-size: .88rem;
+    text-decoration: none;
+    transition: background var(--transition), color var(--transition), border-color var(--transition);
+  }
+  .btn-annuler:hover {
+    background: #f8fafb;
+    border-color: #c8d8d2;
+    color: var(--texte);
+  }
+
+  .btn-enregistrer {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .75rem 1.6rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-weight: 600;
+    font-size: .9rem;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform var(--transition), box-shadow var(--transition);
+    box-shadow: 0 6px 18px -6px rgba(26,127,90,.55);
+  }
+  .btn-enregistrer:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(26,127,90,.65);
+  }
+  .btn-enregistrer:active { transform: translateY(0); }
+  .btn-enregistrer:disabled {
+    opacity: .75;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-enregistrer.chargement::after {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    border: 2.4px solid rgba(255,255,255,.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    right: 1rem;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- ANIMATIONS D'APPARITION ---------- */
+  .a-animer {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.3,1);
+  }
+  .a-animer.apparait {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 767.98px) {
+    .form-card-body { padding: 1.2rem; }
+    .form-card-header { padding: 1rem 1.2rem; }
+    .form-section { padding: 1.2rem 0; }
+    .etapes-form { gap: .25rem; padding: .7rem .8rem; }
+    .etape-txt { display: none; }
+    .etape-num { width: 26px; height: 26px; font-size: .78rem; }
+    .option-toggle { flex-direction: column; align-items: flex-start; gap: .8rem; }
+    .toggle-switch { align-self: flex-end; }
+    .form-actions { justify-content: stretch; }
+    .btn-annuler, .btn-enregistrer {padding: .5rem 1.2rem; flex: 1; justify-content: center; }
+  }
+
+  /* ---------- ACCESSIBILITÉ ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
 
 {% endblock %}

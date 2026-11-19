@@ -1,0 +1,50 @@
+
+{% extends "base_app.html" %}
+
+{% block titre %}Confirmer la suppression{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="card shadow-sm mx-auto" style="max-width: 550px;">
+        <div class="card-body text-center p-4">
+
+            <i class="bi bi-exclamation-triangle text-danger"
+               style="font-size: 3rem;"></i>
+
+            <h4 class="fw-bold mt-3">Confirmer la suppression</h4>
+
+            <p class="text-muted">
+                Voulez-vous vraiment supprimer
+                <strong>{{ object }}</strong> ?
+            </p>
+
+            <p class="text-danger small">
+                Cette action est irréversible.
+            </p>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-trash me-1"></i> Confirmer
+                </button>
+
+                {% if object.telephone or object.nom %}
+                    {% if object.adresse != None %}
+                        <a href="{% url 'liste_fournisseurs' %}" class="btn btn-light">
+                            Annuler
+                        </a>
+                    {% else %}
+                        <a href="{% url 'liste_clients' %}" class="btn btn-light">
+                            Annuler
+                        </a>
+                    {% endif %}
+                {% endif %}
+            </form>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

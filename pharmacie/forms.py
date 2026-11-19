@@ -1,6 +1,6 @@
 from django import forms
 from django.forms import ModelForm
-from .models import Produit
+from .models import *
 
 
 class AjoutProduit(ModelForm):
@@ -124,3 +124,131 @@ class AjoutVente(forms.Form):
             'class': 'form-control'
         })
     )
+
+class ClientForm(forms.ModelForm):
+    class Meta:
+        model = Client
+        fields = ['nom', 'telephone']
+
+        widgets = {
+            'nom': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Nom complet du client'
+            }),
+            'telephone': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Numéro de téléphone'
+            }),
+        }
+
+class FournisseurForm(forms.ModelForm):
+    class Meta:
+        model = Fournisseur
+        fields = ['nom', 'telephone', 'adresse']
+
+        widgets = {
+            'nom': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Nom du fournisseur'
+            }),
+            'telephone': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Numéro de téléphone'
+            }),
+            'adresse': forms.Textarea(attrs={
+                'class': 'form-control',
+                'rows': 3,
+                'placeholder': 'Adresse du fournisseur'
+            }),
+        }
+
+
+from django import forms
+from .models import Lot
+
+
+class LotCreateForm(forms.ModelForm):
+    """Formulaire d'enregistrement d'un nouvel arrivage."""
+
+    class Meta:
+        model = Lot
+        fields = [
+            'produit',
+            'numero_lot',
+            'date_expiration',
+            'quantite',
+            'prix_achat',
+            'fournisseur',
+            'date_reception',
+        ]
+
+        widgets = {
+            'produit': forms.Select(attrs={
+                'class': 'form-select'
+            }),
+            'numero_lot': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ex : LOT-2026-001'
+            }),
+            'date_expiration': forms.DateInput(attrs={
+                'class': 'form-control',
+                'type': 'date'
+            }),
+            'quantite': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '1'
+            }),
+            'prix_achat': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'step': '0.01'
+            }),
+            'fournisseur': forms.Select(attrs={
+                'class': 'form-select'
+            }),
+            'date_reception': forms.DateInput(attrs={
+                'class': 'form-control',
+                'type': 'date'
+            }),
+        }
+
+    def clean_quantite(self):
+        quantite = self.cleaned_data['quantite']
+
+        if quantite <= 0:
+            raise forms.ValidationError(
+                "La quantité reçue doit être supérieure à zéro."
+            )
+
+        return quantite
+
+
+class LotUpdateForm(forms.ModelForm):
+    """Formulaire de correction des informations d'un lot."""
+
+    class Meta:
+        model = Lot
+        fields = [
+            'numero_lot',
+            'date_expiration',
+            'prix_achat',
+            'fournisseur',
+        ]
+
+        widgets = {
+            'numero_lot': forms.TextInput(attrs={
+                'class': 'form-control'
+            }),
+            'date_expiration': forms.DateInput(attrs={
+                'class': 'form-control',
+                'type': 'date'
+            }),
+            'prix_achat': forms.NumberInput(attrs={
+                'class': 'form-control',
+                'min': '0',
+                'step': '0.01'
+            }),
+            'fournisseur': forms.Select(attrs={
+                'class': 'form-select'
+            }),
+        }

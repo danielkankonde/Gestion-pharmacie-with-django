@@ -16,14 +16,68 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.db.models import Sum, F, DecimalField, ExpressionWrapper
 from .models import LigneVente
-from .models import (
-    Produit,
-    Categorie,
-    Client,
-    Vente,
-    Lot,
+from .models import *
+from datetime import timedelta
+from django.db.models import Sum, Q, F
+from django.utils import timezone
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.views.generic import TemplateView
+from django.urls import reverse_lazy
+from django.views.generic import (
+    ListView,
+    CreateView,
+    UpdateView,
+    DeleteView,
 )
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
 
+from .models import Client, Fournisseur
+from .forms import *
+
+
+# Seuil de prévention pour l'expiration des lots
+SEUIL_PEREMPTION_JOURS = 30
+
+def _produits_en_alerte():
+    """
+    Produits actifs avec leur stock actuel,
+    en excluant les lots périmés.
+    """
+    aujourdhui = timezone.localdate()
+
+    return Produit.objects.filter(
+        actif=True
+    ).annotate(
+        stock_actuel=Sum(
+            "lots__quantite",
+            filter=Q(lots__date_expiration__gte=aujourdhui)
+        )
+    )
+
+def _lots_en_alerte():
+    """
+    Lots encore en stock qui sont périmés
+    ou qui expirent bientôt.
+    """
+    aujourdhui = timezone.localdate()
+    limite = aujourdhui + timedelta(days=SEUIL_PEREMPTION_JOURS)
+
+    lots = Lot.objects.select_related(
+        "produit",
+        "fournisseur"
+    ).filter(quantite__gt=0)
+
+    perimes = lots.filter(
+        date_expiration__lt=aujourdhui
+    ).order_by("date_expiration")
+
+    proches = lots.filter(
+        date_expiration__gte=aujourdhui,
+        date_expiration__lte=limite
+    ).order_by("date_expiration")
+
+    return perimes, proches
 
 @login_required(login_url='login')
 def dashboard(request):
@@ -184,7 +238,7 @@ class AjoutProduit(LoginRequiredMixin, CreateView):
     # affichage du templates
     template_name = 'ajout_produit.html'
     #rediriger vers la page d'accueil
-    success_url = reverse_lazy('home')
+    success_url = reverse_lazy('liste_produit')
     
     
 class modifier(LoginRequiredMixin, UpdateView):
@@ -205,6 +259,41 @@ def delete(request, id):
         return JsonResponse({'success': True, 'message':"Le produit à été supprimer avec succès"})
     return JsonResponse({'success': False, 'message': "Methode non autorisée"})
 
+# =========================================================
+# FOURNISSEURS
+# =========================================================
+
+class ListeFournisseurs(LoginRequiredMixin, ListView):
+    model = Fournisseur
+    template_name = 'fournisseurs/liste_fournisseurs.html'
+    context_object_name = 'fournisseurs'
+    ordering = ['nom']
+
+class AjouterFournisseur(LoginRequiredMixin, CreateView):
+    model = Fournisseur
+    form_class = FournisseurForm
+    template_name = 'fournisseurs/formulaire.html'
+    success_url = reverse_lazy('liste_fournisseurs')
+
+class ModifierFournisseur(LoginRequiredMixin, UpdateView):
+    model = Fournisseur
+    form_class = FournisseurForm
+    template_name = 'fournisseurs/formulaire.html'
+    success_url = reverse_lazy('liste_fournisseurs')
+
+class SupprimerFournisseur(LoginRequiredMixin, DeleteView):
+    model = Fournisseur
+    template_name = 'fournisseurs/confirmer_suppression.html'
+    success_url = reverse_lazy('liste_fournisseurs')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied(
+                "Seul le propriétaire peut supprimer un fournisseur."
+            )
+
+        return super().dispatch(request, *args, **kwargs)
+    
 class detail(LoginRequiredMixin, DetailView):
     model = Produit
     template_name = 'detail.html' 
@@ -216,7 +305,77 @@ def search(request):
     donnees = Produit.objects.filter(name__icontains=query)
     return render(request, 'search.html', {'donnees': donnees})
 
+# =========================================================
+# CLIENTS
+# =========================================================
 
+class ListeClients(LoginRequiredMixin, ListView):
+    model = Client
+    template_name = 'clients/liste_clients.html'
+    context_object_name = 'clients'
+    ordering = ['nom']
+
+class AjouterClient(LoginRequiredMixin, CreateView):
+    model = Client
+    form_class = ClientForm
+    template_name = 'clients/formulaire.html'
+    success_url = reverse_lazy('liste_clients')
+
+class ModifierClient(LoginRequiredMixin, UpdateView):
+    model = Client
+    form_class = ClientForm
+    template_name = 'clients/formulaire.html'
+    success_url = reverse_lazy('liste_clients')
+
+class SupprimerClient(LoginRequiredMixin, DeleteView):
+    model = Client
+    template_name = 'pharmacie/clients/confirmer_suppression.html'
+    success_url = reverse_lazy('liste_clients')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied(
+                "Seul le propriétaire peut supprimer un client."
+            )
+
+        return super().dispatch(request, *args, **kwargs)
+# GESTION DES LOTS
+class ListeLots(LoginRequiredMixin, ListView):
+    model = Lot
+    template_name = 'lots/liste_lots.html'
+    context_object_name = 'lots'
+    ordering = ['date_expiration']
+
+    def get_queryset(self):
+        return Lot.objects.select_related(
+            'produit',
+            'fournisseur'
+        ).order_by('date_expiration')
+    
+class AjouterLot(LoginRequiredMixin, CreateView):
+    model = Lot
+    form_class = LotCreateForm
+    template_name = 'lots/formulaire.html'
+    success_url = reverse_lazy('liste_lots')
+
+class ModifierLot(LoginRequiredMixin, UpdateView):
+    model = Lot
+    form_class = LotUpdateForm
+    template_name = 'lots/formulaire.html'
+    success_url = reverse_lazy('liste_lots')
+
+class SupprimerLot(LoginRequiredMixin, DeleteView):
+    model = Lot
+    template_name = 'lots/confirmer_suppression.html'
+    success_url = reverse_lazy('liste_lots')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied(
+                "Seul le propriétaire peut supprimer un lot."
+            )
+
+        return super().dispatch(request, *args, **kwargs)
 #fonction pour la vente 
 def VenteProduits(request, id):
     produit = get_object_or_404(Produit, id=id)
@@ -287,121 +446,29 @@ def facture(request, sale_id):
     }
     return render(request, 'facture-client.html', context)
 
+class Alertes(LoginRequiredMixin, TemplateView):
+    template_name = "alertes.html"
 
-# Create your views here.
-# def home(request):
-#     # appel des données depuis la base de données
-#     object_list = Produit.objects.all()
+    def get_context_data(self, **kwargs):
+        contexte = super().get_context_data(**kwargs)
 
-#     ctx = {
-#         'produits': object_list
-#     }
-#     return render(request, "home.html", ctx)
+        perimes, proches = _lots_en_alerte()
+        produits = _produits_en_alerte()
 
-# def detail(request, id):
+        contexte.update({
+            "lots_perimes": perimes,
+            "lots_proches": proches,
 
-#     produit = Produit.objects.get(id=id)
+            "ruptures": produits.filter(
+                Q(stock_actuel=0) | Q(stock_actuel__isnull=True)
+            ).order_by("name"),
 
-#     return render(request, 'detail.html', {'produit':produit})
+            "stock_bas": produits.filter(
+                stock_actuel__gt=0,
+                stock_actuel__lte=F("seuil_alerte")
+            ).order_by("stock_actuel", "name"),
 
-# def update(request, id):
-#     produit = get_object_or_404(Produit, id=id)
-#     categories = Categorie.objects.all()
-#     errors = {}
+            "seuil_jours": SEUIL_PEREMPTION_JOURS,
+        })
 
-#     if request.method == 'POST':
-#         name = request.POST.get("name")
-#         categorie_id = request.POST.get("category")
-#         price = request.POST.get("price")
-#         quantite = request.POST.get("quantite")
-#         description = request.POST.get("description")
-#         date_expiration = request.POST.get("date-expiration")
-#         image = request.POST.get("image")
-
-#         if not name:
-#             errors['name'] = "le nom du produit est requis"
-        
-#         if not categorie_id:
-#             errors['category'] = "la categorie du produit est réquise"
-
-#         if not price:
-#             errors['price'] = "la prix du produit est réquis"
-
-#         if not quantite:
-#             errors['quantite'] = "la quantité du produit est réquise"
-
-#         if not description:
-#             errors['description'] = "Entrez la description du produit"
-
-#         if date_expiration:
-#             try:
-#                 date_expiration = datetime.strptime(date_expiration, '%Y-%m-%d')
-#             except:
-#                 errors['date-expiration'] = "le format de la date est incorrect, utilisez le format %AAAA-%MM-%JJ"
-        
-#         if not errors:
-#             category = get_object_or_404(Categorie, id=categorie_id)
-#             produit.name = name
-#             produit.categorie = category
-#             produit.price = price
-#             produit.quantite = quantite
-#             produit.description = description
-#             produit.date_expiration = date_expiration
-
-#             if image:
-#                     filestorage = FileSystemStorage()
-#                     filename = filestorage.save(name.name, image)
-#                     produit.image = filestorage.url(filename)
-
-#         produit.save()
-#         messages.success(request, 'produit enregistrer avec succès')
-#         return redirect('home')
-
-#     else:
-#         for key, errror in errors.items():
-#             messages.error(request, errror)
-
-#     return render(request, "modification.html", {'produit': produit,'categorie':categories, 'errors':errors})
-
-
-            
-# def ajout_produit(request):
-#     # declaration d'une variable qui va gérer les erreurs
-    errors = {}
-    if request.method == 'POST':
-        name = request.POST["name"]
-        price = request.POST["price"]
-        quantite = request.POST["quantite"]
-        description = request.POST["description"]
-        date_expiration = request.POST["date-expiration"]
-        image = request.FILES["image"]
-
-        try:
-            date_expiration = datetime.strptime(date_expiration, '%Y-%m-%a')
-        except:
-            errors['date_expiration'] = 'le format de la date est incorrect, utilisez le format %AAAA-%YY-%JJ'
-        
-        try:
-            price = float(price)
-            if price < 0:
-                errors['price'] = 'le price ne doit pas étre négative '
-        except ValueError:
-            errors['price'] = 'Entrez un prix valide !'
-
-        if not errors:
-            try:
-                # récupération des catégories dans la table en fonction de la clé primaire
-                categorie = Categorie.objects.get(pk=request.POST['category'])
-                savedonnes = Produit(name=name, price=price, quantite=quantite, description=description, date_expiration=date_expiration, image = image, categorie = categorie)
-                savedonnes.save()
-                messages.success(request, 'le produit à été ajouter avec succès')
-            except Categorie.DoesNotExist:
-                errors['category'] = f'la categorie spécifiée est introuvable'
-            except KeyError as e:
-                errors[str(e)] = f'le champs {e} est manquant dans la requete'
-            except Exception as e:
-                messages.error(request,f'une erreur est survenue: {e}')
-            return redirect('home')  
-    else:
-        categorie = Categorie.objects.all
-    return render(request, "ajout_produit.html", {'category': categorie, 'errors':errors})
+        return contexte

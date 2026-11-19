@@ -4,54 +4,456 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Connexion · Gestion Pharmacie</title>
+  <!-- Bootstrap 5 + icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
 <body class="page-login">
 {% include "partials/icones.html" %}
 
-<main class="login-carte">
+<!-- Décor d'arrière-plan animé -->
+<div class="login-bg" aria-hidden="true">
+  <span class="bulle bulle-1"></span>
+  <span class="bulle bulle-2"></span>
+  <span class="bulle bulle-3"></span>
+  <span class="bulle bulle-4"></span>
+  <span class="croix-deco croix-1"><i class="bi bi-plus-lg"></i></span>
+  <span class="croix-deco croix-2"><i class="bi bi-plus-lg"></i></span>
+  <span class="croix-deco croix-3"><i class="bi bi-plus-lg"></i></span>
+</div>
+
+<main class="login-carte" role="main">
   <div class="login-marque">
-    <span class="logo"><svg class="ico"><use href="#i-croix"/></svg></span>
+    <span class="logo"><i class="bi bi-capsule-pill"></i></span>
     <h1>Gestion Pharmacie</h1>
     <p>Connectez-vous pour accéder à la caisse</p>
   </div>
 
   {% if form.non_field_errors %}
-    <div class="alerte alerte-error">{{ form.non_field_errors.0 }}</div>
+    <div class="alerte alerte-error">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span>{{ form.non_field_errors.0 }}</span>
+    </div>
   {% endif %}
 
-  <form method="post" novalidate>
+  <form method="post" novalidate autocomplete="on">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
 
     <div class="groupe">
-      <label for="{{ form.username.id_for_label }}">Identifiant</label>
-      {{ form.username }}
+      <label for="{{ form.username.id_for_label }}">
+        <i class="bi bi-person"></i> Identifiant
+      </label>
+      <div class="champ-wrap">
+        {{ form.username }}
+      </div>
       {% for e in form.username.errors %}<small class="erreur">{{ e }}</small>{% endfor %}
     </div>
 
     <div class="groupe">
-      <label for="{{ form.password.id_for_label }}">Mot de passe</label>
+      <label for="{{ form.password.id_for_label }}">
+        <i class="bi bi-lock"></i> Mot de passe
+      </label>
       <div class="champ-mdp">
         {{ form.password }}
-        <button type="button" class="oeil" id="oeil" aria-label="Afficher ou masquer le mot de passe">
-          <svg class="ico"><use href="#i-oeil"/></svg>
+        <button type="button" class="oeil" id="oeil" aria-label="Afficher ou masquer le mot de passe" aria-pressed="false">
+          <svg class="ico oeil-ouvert" width="20" height="20"><use href="#i-oeil"/></svg>
+          <svg class="ico oeil-ferme" width="20" height="20" style="display:none"><use href="#i-oeil-barre"/></svg>
         </button>
       </div>
       {% for e in form.password.errors %}<small class="erreur">{{ e }}</small>{% endfor %}
     </div>
 
-    <button type="submit" class="btn btn-primaire btn-bloc">Se connecter</button>
+    <button type="submit" class="btn btn-primaire btn-bloc">
+      <i class="bi bi-box-arrow-in-right"></i> Se connecter
+    </button>
   </form>
 
-  <p class="login-pied">Mot de passe oublié ? Contactez le propriétaire de la pharmacie.</p>
+  <p class="login-pied">
+    <i class="bi bi-info-circle"></i>
+    Mot de passe oublié ? Contactez le propriétaire de la pharmacie.
+  </p>
 </main>
 
 <script>
-  document.getElementById('oeil').addEventListener('click', function () {
+  (function () {
+    'use strict';
+
+    // --- Bouton œil (afficher / masquer le mot de passe) ---
+    var oeil  = document.getElementById('oeil');
     var champ = document.getElementById('{{ form.password.id_for_label }}');
-    champ.type = champ.type === 'password' ? 'text' : 'password';
-  });
+    var iconeOuvert = oeil.querySelector('.oeil-ouvert');
+    var iconeFerme  = oeil.querySelector('.oeil-ferme');
+
+    oeil.addEventListener('click', function () {
+      var visible = champ.type === 'text';
+      champ.type = visible ? 'password' : 'text';
+      oeil.setAttribute('aria-pressed', String(!visible));
+
+      iconeOuvert.style.display = visible ? 'block' : 'none';
+      iconeFerme.style.display  = visible ? 'none'  : 'block';
+
+      // Petite animation de rotation
+      oeil.classList.remove('pulse');
+      void oeil.offsetWidth; // force reflow
+      oeil.classList.add('pulse');
+    });
+
+    // --- Animation shake en cas d'erreur ---
+    var alerte = document.querySelector('.alerte-error');
+    if (alerte) {
+      alerte.classList.add('shake');
+      // Focus sur le premier champ en erreur
+      var premier = document.querySelector('.erreur');
+      if (premier) premier.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // --- Animation d'apparition des champs (stagger) ---
+    var groupes = document.querySelectorAll('.groupe');
+    groupes.forEach(function (g, i) {
+      g.style.animationDelay = (0.15 + i * 0.1) + 's';
+    });
+
+    // --- Focus automatique sur le premier champ ---
+    var premierChamp = document.querySelector('form input:not([type=hidden])');
+    if (premierChamp && !alerte) {
+      setTimeout(function () { premierChamp.focus(); }, 500);
+    }
+
+    // --- Validation douce au submit ---
+    var form = document.querySelector('form');
+    var btn  = form.querySelector('button[type=submit]');
+    form.addEventListener('submit', function () {
+      btn.classList.add('chargement');
+      btn.disabled = true;
+      // Réactivation de sécurité si la page ne se recharge pas
+      setTimeout(function () {
+        btn.classList.remove('chargement');
+        btn.disabled = false;
+      }, 6000);
+    });
+  })();
 </script>
+
+<!-- ========== STYLE INTÉGRÉ (à déplacer dans app.css) ========== -->
+<style>
+  /* ---------- VARIABLES ---------- */
+  :root {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --gris-fond   : #f4f7f9;
+    --blanc       : #ffffff;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --bordure     : #e2e9ec;
+    --ombre       : 0 4px 20px rgba(0,0,0,.06);
+    --transition  : .28s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ---------- RESET ---------- */
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--texte);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- PAGE LOGIN ---------- */
+  .page-login {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background: linear-gradient(135deg, #0e5c3f 0%, #1a7f5a 55%, #2aa876 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ---------- DÉCOR ANIMÉ (bulles & croix) ---------- */
+  .login-bg {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .bulle {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.22), rgba(255,255,255,.04));
+    animation: flotter 18s ease-in-out infinite;
+    backdrop-filter: blur(2px);
+  }
+  .bulle-1 { width: 220px; height: 220px; top: -60px; left: -60px; animation-delay: 0s; }
+  .bulle-2 { width: 160px; height: 160px; bottom: -50px; right: -40px; animation-delay: -4s; }
+  .bulle-3 { width: 90px;  height: 90px;  top: 20%; right: 12%; animation-delay: -8s; }
+  .bulle-4 { width: 60px;  height: 60px;  bottom: 18%; left: 10%; animation-delay: -12s; }
+
+  @keyframes flotter {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50%      { transform: translate(20px, -30px) scale(1.08); }
+  }
+
+  .croix-deco {
+    position: absolute;
+    color: rgba(255,255,255,.18);
+    font-size: 2.6rem;
+    animation: tourner 22s linear infinite;
+  }
+  .croix-1 { top: 14%; left: 18%; }
+  .croix-2 { bottom: 20%; right: 20%; font-size: 3.6rem; animation-duration: 30s; animation-direction: reverse; }
+  .croix-3 { top: 68%; left: 6%; font-size: 2rem; animation-duration: 26s; }
+
+  @keyframes tourner {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  /* ---------- CARTE LOGIN ---------- */
+  .login-carte {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 420px;
+    background: var(--blanc);
+    border-radius: 22px;
+    padding: 2.6rem 2.2rem 2rem;
+    box-shadow:
+      0 30px 60px -12px rgba(0,0,0,.35),
+      0 18px 36px -18px rgba(0,0,0,.30),
+      inset 0 1px 0 rgba(255,255,255,.6);
+    animation: apparaitre .7s cubic-bezier(.2,.7,.3,1) both;
+  }
+  @keyframes apparaitre {
+    from { opacity: 0; transform: translateY(30px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ---------- MARQUE ---------- */
+  .login-marque {
+    text-align: center;
+    margin-bottom: 1.8rem;
+  }
+  .login-marque .logo {
+    width: 68px; height: 68px;
+    margin: 0 auto .9rem;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff;
+    border-radius: 20px;
+    font-size: 1.9rem;
+    box-shadow: 0 10px 24px -6px rgba(26,127,90,.55);
+    animation: pulse-logo 3s ease-in-out infinite;
+  }
+  @keyframes pulse-logo {
+    0%, 100% { box-shadow: 0 10px 24px -6px rgba(26,127,90,.55); transform: scale(1); }
+    50%      { box-shadow: 0 14px 30px -4px rgba(42,168,118,.65); transform: scale(1.04); }
+  }
+  .login-marque h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--vert-fonce);
+    margin: 0 0 .3rem;
+    letter-spacing: -.01em;
+  }
+  .login-marque p {
+    font-size: .88rem;
+    color: var(--texte-doux);
+    margin: 0;
+  }
+
+  /* ---------- GROUPES DE CHAMPS ---------- */
+  .groupe {
+    margin-bottom: 1.15rem;
+    opacity: 0;
+    animation: fadeUp .5s ease forwards;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .groupe label {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .84rem;
+    font-weight: 600;
+    color: var(--texte);
+    margin-bottom: .45rem;
+  }
+  .groupe label i { color: var(--vert-pharma); font-size: .95rem; }
+
+  .champ-wrap { position: relative; }
+
+  .groupe input[type="text"],
+  .groupe input[type="password"],
+  .groupe input[type="email"],
+  .groupe input {
+    width: 100%;
+    padding: .82rem 1rem;
+    border: 1.6px solid var(--bordure);
+    border-radius: 12px;
+    font-size: .95rem;
+    color: var(--texte);
+    background: #fafcfb;
+    transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+    outline: none;
+  }
+  .groupe input:focus {
+    border-color: var(--vert-pharma);
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(26,127,90,.12);
+  }
+  .groupe input:hover:not(:focus) {
+    border-color: #c8d8d2;
+  }
+
+  /* ---------- CHAMP MOT DE PASSE + ŒIL ---------- */
+  .champ-mdp { position: relative; }
+  .champ-mdp input { padding-right: 3rem !important; }
+
+  .oeil {
+    position: absolute;
+    top: 50%;
+    right: .55rem;
+    transform: translateY(-50%);
+    width: 38px; height: 38px;
+    display: grid; place-items: center;
+    border: none;
+    background: transparent;
+    color: var(--texte-doux);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background var(--transition), color var(--transition);
+  }
+  .oeil:hover {
+    background: var(--vert-clair);
+    color: var(--vert-pharma);
+  }
+  .oeil.pulse { animation: pulse-oeil .4s ease; }
+  @keyframes pulse-oeil {
+    0%   { transform: translateY(-50%) scale(1); }
+    50%  { transform: translateY(-50%) scale(1.18); }
+    100% { transform: translateY(-50%) scale(1); }
+  }
+  .oeil .ico { pointer-events: none; }
+
+  /* ---------- ERREURS ---------- */
+  .erreur {
+    display: block;
+    margin-top: .4rem;
+    font-size: .8rem;
+    color: #d64545;
+    font-weight: 500;
+  }
+  .alerte {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .9rem 1rem;
+    border-radius: 12px;
+    margin-bottom: 1.2rem;
+    font-size: .88rem;
+    font-weight: 500;
+    border-left: 4px solid;
+  }
+  .alerte-error {
+    background: #fdecec;
+    color: #a52a2a;
+    border-color: #d64545;
+  }
+  .alerte.shake { animation: shake .5s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes shake {
+    10%, 90% { transform: translateX(-1px); }
+    20%, 80% { transform: translateX(2px); }
+    30%, 50%, 70% { transform: translateX(-4px); }
+    40%, 60% { transform: translateX(4px); }
+  }
+
+  /* ---------- BOUTON PRIMAIRE ---------- */
+  .btn-primaire {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: .95rem;
+    letter-spacing: .01em;
+    transition: transform var(--transition), box-shadow var(--transition), filter var(--transition);
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-bloc { width: 100%; padding: .9rem 1rem; margin-top: .4rem; }
+  .btn-primaire::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,0));
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+  .btn-primaire:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -8px rgba(26,127,90,.6);
+  }
+  .btn-primaire:hover::before { opacity: 1; }
+  .btn-primaire:active { transform: translateY(0); }
+  .btn-primaire:disabled {
+    opacity: .75;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-primaire.chargement::after {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    border: 2.4px solid rgba(255,255,255,.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    right: 1rem;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- PIED ---------- */
+  .login-pied {
+    margin: 1.6rem 0 0;
+    text-align: center;
+    font-size: .8rem;
+    color: var(--texte-doux);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+  }
+  .login-pied i { color: var(--vert-pharma); }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 480px) {
+    .login-carte { padding: 2rem 1.4rem 1.6rem; border-radius: 18px; }
+    .login-marque .logo { width: 58px; height: 58px; font-size: 1.6rem; }
+    .login-marque h1 { font-size: 1.15rem; }
+  }
+
+  /* ---------- ACCESSIBILITÉ ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
 </body>
 </html>

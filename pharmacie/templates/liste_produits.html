@@ -5,169 +5,802 @@
 
 {% block content %}
 
-<div class="container-fluid">
+<div class="container-fluid inventaire-page">
 
-    <!-- En-tête -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <!-- ========== EN-TÊTE ========== -->
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 entete-inventaire">
 
         <div>
-            <h2 class="fw-bold mb-1">Inventaire des médicaments</h2>
+            <h2 class="fw-bold mb-1 titre-page">
+                <i class="bi bi-box-seam text-success"></i> Inventaire des médicaments
+            </h2>
             <p class="text-muted mb-0">
                 Consultez et gérez les médicaments de votre pharmacie.
             </p>
         </div>
 
-        <a href="{% url 'ajout_produit' %}" class="btn btn-primary">
-            + Nouveau médicament
+        <a href="{% url 'ajout_produit' %}" class="btn-nouveau">
+            <i class="bi bi-plus-lg"></i>
+            <span>Nouveau médicament</span>
         </a>
 
     </div>
 
-    <!-- Tableau -->
-    <div class="card border-0 shadow-sm">
+    <!-- ========== MINI STATISTIQUES ========== -->
+    <div class="row g-3 mb-4 stats-inventaire">
 
-        <div class="card-body p-0">
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-vert">
+                    <i class="bi bi-capsule"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value">{{ object_list|length }}</div>
+                    <div class="mini-stat-label">Médicaments</div>
+                </div>
+            </div>
+        </div>
 
-            <div class="table-responsive">
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-bleu">
+                    <i class="bi bi-check2-circle"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value" id="stat-disponibles">—</div>
+                    <div class="mini-stat-label">Disponibles</div>
+                </div>
+            </div>
+        </div>
 
-                <table class="table table-hover align-middle mb-0">
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-orange">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value" id="stat-bas">—</div>
+                    <div class="mini-stat-label">Stock bas</div>
+                </div>
+            </div>
+        </div>
 
-                    <thead class="table-light">
-                        <tr>
-                            <th class="px-3 py-3">Médicament</th>
-                            <th>Catégorie</th>
-                            <th>Prix de vente</th>
-                            <th>Stock disponible</th>
-                            <th>État du stock</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-rouge">
+                    <i class="bi bi-x-circle"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value" id="stat-rupture">—</div>
+                    <div class="mini-stat-label">Rupture</div>
+                </div>
+            </div>
+        </div>
 
-                    <tbody>
+    </div>
 
-                        {% for produit in object_list %}
+    <!-- ========== BARRE DE RECHERCHE ========== -->
+    <div class="barre-recherche mb-4">
+        <div class="recherche-wrap">
+            <i class="bi bi-search"></i>
+            <input type="text" id="recherche" placeholder="Rechercher un médicament, une DCI, une catégorie…" autocomplete="off">
+            <button type="button" id="btn-effacer-recherche" class="btn-effacer" title="Effacer">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="filtres">
+            <button class="filtre-chip actif" data-filtre="tous">
+                <i class="bi bi-grid"></i> Tous
+            </button>
+            <button class="filtre-chip" data-filtre="disponible">
+                <i class="bi bi-check-circle"></i> Disponible
+            </button>
+            <button class="filtre-chip" data-filtre="bas">
+                <i class="bi bi-exclamation-circle"></i> Stock bas
+            </button>
+            <button class="filtre-chip" data-filtre="rupture">
+                <i class="bi bi-x-circle"></i> Rupture
+            </button>
+        </div>
+    </div>
 
-                        <tr>
+    <!-- ========== TABLEAU ========== -->
+    <div class="data-card">
 
-                            <!-- Médicament -->
-                            <td class="px-3">
-                                <div class="d-flex align-items-center gap-3">
+        <div class="data-card-header">
+            <div>
+                <h5 class="data-card-titre">
+                    <i class="bi bi-list-ul text-success"></i> Liste des médicaments
+                </h5>
+                <small class="data-card-sub">
+                    <span id="compteur-resultats">{{ object_list|length }}</span> médicament(s) au total
+                </small>
+            </div>
+        </div>
 
-                                    {% if produit.image %}
-                                        <img src="{{ produit.image.url }}"
-                                             alt="{{ produit.name }}"
-                                             width="45"
-                                             height="45"
-                                             class="rounded object-fit-cover">
-                                    {% else %}
-                                        <div class="rounded bg-light border d-flex align-items-center justify-content-center fw-bold text-primary"
-                                             style="width:45px;height:45px;">
-                                            {{ produit.name|first|upper }}
-                                        </div>
-                                    {% endif %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="table-inventaire">
+                <thead>
+                    <tr>
+                        <th class="px-3">Médicament</th>
+                        <th>Catégorie</th>
+                        <th>Prix de vente</th>
+                        <th>Stock</th>
+                        <th>État</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-inventaire">
 
-                                    <div>
-                                        <div class="fw-semibold">
-                                            {{ produit.name }}
-                                        </div>
+                    {% for produit in object_list %}
 
-                                        <small class="text-muted">
-                                            {{ produit.dci|default:"DCI non renseignée" }}
-                                            ·
-                                            {{ produit.dosage|default:"Dosage non renseigné" }}
-                                        </small>
-                                    </div>
+                    <tr class="ligne-produit"
+                        data-statut="{% if produit.statut_stock == 'rupture' %}rupture{% elif produit.statut_stock == 'bas' %}bas{% else %}disponible{% endif %}"
+                        data-recherche="{{ produit.name|lower }} {{ produit.dci|default:''|lower }} {{ produit.categorie.name|default:''|lower }}">
 
-                                </div>
-                            </td>
-
-                            <!-- Catégorie -->
-                            <td>
-                                {{ produit.categorie.name }}
-                            </td>
-
-                            <!-- Prix -->
-                            <td class="fw-semibold">
-                                {{ produit.prix_vente }}
-                            </td>
-
-                            <!-- Stock -->
-                            <td>
-                                <span class="fw-bold">
-                                    {{ produit.stock_total }}
-                                </span>
-                                <small class="text-muted">unités</small>
-                            </td>
-
-                            <!-- État du stock -->
-                            <td>
-
-                                {% if produit.statut_stock == 'rupture' %}
-
-                                    <span class="badge bg-danger">
-                                        Rupture
-                                    </span>
-
-                                {% elif produit.statut_stock == 'bas' %}
-
-                                    <span class="badge bg-warning text-dark">
-                                        Stock bas
-                                    </span>
-
+                        <!-- Médicament -->
+                        <td class="px-3">
+                            <div class="d-flex align-items-center gap-3">
+                                {% if produit.image %}
+                                    <img src="{{ produit.image.url }}"
+                                         alt="{{ produit.name }}"
+                                         class="img-produit">
                                 {% else %}
-
-                                    <span class="badge bg-success">
-                                        Disponible
-                                    </span>
-
+                                    <div class="img-produit img-produit-fallback">
+                                        {{ produit.name|first|upper }}
+                                    </div>
                                 {% endif %}
-
-                            </td>
-
-                            <!-- Actions -->
-                            <td>
-                                <div class="d-flex gap-2">
-
-                                    <a href="{% url 'detail' produit.pk %}"
-                                       class="btn btn-sm btn-outline-primary">
-                                        Voir
-                                    </a>
-
-                                    <a href="{% url 'modifier' produit.pk %}"
-                                       class="btn btn-sm btn-outline-secondary">
-                                        Modifier
-                                    </a>
-
+                                <div>
+                                    <div class="produit-nom">{{ produit.name }}</div>
+                                    <small class="produit-dci">
+                                        {{ produit.dci|default:"DCI non renseignée" }}
+                                        ·
+                                        {{ produit.dosage|default:"Dosage non renseigné" }}
+                                    </small>
                                 </div>
-                            </td>
+                            </div>
+                        </td>
 
-                        </tr>
+                        <!-- Catégorie -->
+                        <td>
+                            <span class="badge-categorie">
+                                <i class="bi bi-tag"></i>
+                                {{ produit.categorie.name }}
+                            </span>
+                        </td>
 
-                        {% empty %}
+                        <!-- Prix -->
+                        <td>
+                            <span class="prix-valeur">{{ produit.prix_vente }}</span>
+                            <small class="prix-devise">CDF</small>
+                        </td>
 
-                        <tr>
-                            <td colspan="6" class="text-center py-5">
-
-                                <div class="text-muted">
-                                    <h5>Aucun médicament enregistré</h5>
-                                    <p class="mb-0">
-                                        Commencez par ajouter un médicament.
-                                    </p>
+                        <!-- Stock -->
+                        <td>
+                            <div class="stock-cell">
+                                <span class="stock-valeur">{{ produit.stock_total }}</span>
+                                <div class="stock-bar">
+                                    <div class="stock-bar-fill
+                                        {% if produit.statut_stock == 'rupture' %}fill-rupture
+                                        {% elif produit.statut_stock == 'bas' %}fill-bas
+                                        {% else %}fill-dispo{% endif %}"
+                                        style="width: {% if produit.statut_stock == 'rupture' %}0%{% elif produit.statut_stock == 'bas' %}35%{% else %}100%{% endif %};">
+                                    </div>
                                 </div>
+                                <small class="stock-unites">unités</small>
+                            </div>
+                        </td>
 
-                            </td>
-                        </tr>
+                        <!-- État -->
+                        <td>
+                            {% if produit.statut_stock == 'rupture' %}
+                                <span class="badge-etat badge-rupture">
+                                    <span class="point"></span> Rupture
+                                </span>
+                            {% elif produit.statut_stock == 'bas' %}
+                                <span class="badge-etat badge-bas">
+                                    <span class="point"></span> Stock bas
+                                </span>
+                            {% else %}
+                                <span class="badge-etat badge-dispo">
+                                    <span class="point"></span> Disponible
+                                </span>
+                            {% endif %}
+                        </td>
 
-                        {% endfor %}
+                        <!-- Actions -->
+                        <td class="text-end pe-3">
+                            <div class="actions-cell">
+                                <a href="{% url 'detail' produit.pk %}" class="btn-action btn-action-voir" title="Voir">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'modifier' produit.pk %}" class="btn-action btn-action-modifier" title="Modifier">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </div>
+                        </td>
 
-                    </tbody>
+                    </tr>
 
-                </table>
+                    {% empty %}
 
+                    <tr class="ligne-vide">
+                        <td colspan="6" class="text-center py-5">
+                            <div class="etat-vide">
+                                <div class="etat-vide-icon">
+                                    <i class="bi bi-inbox"></i>
+                                </div>
+                                <h5>Aucun médicament enregistré</h5>
+                                <p class="mb-3">Commencez par ajouter un médicament à votre inventaire.</p>
+                                <a href="{% url 'ajout_produit' %}" class="btn-nouveau">
+                                    <i class="bi bi-plus-lg"></i> Ajouter un médicament
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+            </table>
+
+            <!-- Message aucun résultat après filtre -->
+            <div class="aucun-resultat" id="aucun-resultat" style="display:none">
+                <i class="bi bi-search"></i>
+                <p class="mb-0">Aucun médicament ne correspond à votre recherche.</p>
             </div>
 
         </div>
     </div>
 
 </div>
+
+<!-- ========== SCRIPT ========== -->
+<script>
+  (function () {
+    'use strict';
+
+    /* ---------- 1. Animation d'apparition ---------- */
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('apparait');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll(
+      '.entete-inventaire, .mini-stat, .barre-recherche, .data-card'
+    ).forEach((el) => {
+      el.classList.add('a-animer');
+      observer.observe(el);
+    });
+
+    /* ---------- 2. Calcul des statistiques ---------- */
+    const lignes = document.querySelectorAll('.ligne-produit');
+    let disponibles = 0, bas = 0, rupture = 0;
+
+    lignes.forEach((ligne) => {
+      const statut = ligne.dataset.statut;
+      if (statut === 'disponible') disponibles++;
+      else if (statut === 'bas') bas++;
+      else if (statut === 'rupture') rupture++;
+    });
+
+    // Animation de compteurs
+    function animerCompteur(el, cible) {
+      let actuel = 0;
+      const duree = 700;
+      const debut = performance.now();
+      const step = (now) => {
+        const progression = Math.min((now - debut) / duree, 1);
+        const easeOut = 1 - Math.pow(1 - progression, 3);
+        el.textContent = Math.round(cible * easeOut);
+        if (progression < 1) requestAnimationFrame(step);
+        else el.textContent = cible;
+      };
+      requestAnimationFrame(step);
+    }
+
+    animerCompteur(document.getElementById('stat-disponibles'), disponibles);
+    animerCompteur(document.getElementById('stat-bas'), bas);
+    animerCompteur(document.getElementById('stat-rupture'), rupture);
+
+    /* ---------- 3. Recherche et filtres ---------- */
+    const inputRecherche = document.getElementById('recherche');
+    const btnEffacer     = document.getElementById('btn-effacer-recherche');
+    const filtres        = document.querySelectorAll('.filtre-chip');
+    const compteur       = document.getElementById('compteur-resultats');
+    const aucunResultat  = document.getElementById('aucun-resultat');
+    const tbody          = document.getElementById('tbody-inventaire');
+
+    let filtreActif = 'tous';
+    let texteRecherche = '';
+
+    function appliquerFiltres() {
+      let visibles = 0;
+
+      lignes.forEach((ligne) => {
+        const statut = ligne.dataset.statut;
+        const contenu = ligne.dataset.recherche;
+
+        const correspondFiltre = filtreActif === 'tous' || statut === filtreActif;
+        const correspondRecherche = !texteRecherche || contenu.includes(texteRecherche);
+
+        if (correspondFiltre && correspondRecherche) {
+          ligne.style.display = '';
+          ligne.classList.add('fade-in-row');
+          visibles++;
+        } else {
+          ligne.style.display = 'none';
+          ligne.classList.remove('fade-in-row');
+        }
+      });
+
+      compteur.textContent = visibles;
+      aucunResultat.style.display = visibles === 0 && lignes.length > 0 ? 'block' : 'none';
+    }
+
+    // Recherche
+    inputRecherche.addEventListener('input', function () {
+      texteRecherche = this.value.trim().toLowerCase();
+      btnEffacer.style.display = texteRecherche ? 'flex' : 'none';
+      appliquerFiltres();
+    });
+
+    btnEffacer.addEventListener('click', function () {
+      inputRecherche.value = '';
+      texteRecherche = '';
+      btnEffacer.style.display = 'none';
+      inputRecherche.focus();
+      appliquerFiltres();
+    });
+
+    // Filtres
+    filtres.forEach((btn) => {
+      btn.addEventListener('click', function () {
+        filtres.forEach((b) => b.classList.remove('actif'));
+        this.classList.add('actif');
+        filtreActif = this.dataset.filtre;
+        appliquerFiltres();
+      });
+    });
+
+    /* ---------- 4. Survol de ligne ---------- */
+    lignes.forEach((tr) => {
+      tr.addEventListener('mouseenter', () => tr.classList.add('survol'));
+      tr.addEventListener('mouseleave', () => tr.classList.remove('survol'));
+    });
+
+  })();
+</script>
+
+<!-- ========== STYLE (à déplacer dans app.css) ========== -->
+<style>
+  /* ---------- VARIABLES ---------- */
+  .inventaire-page {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --vert-eclat  : #34c98a;
+    --bordure     : #e2e9ec;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --ombre       : 0 4px 20px rgba(0,0,0,.06);
+    --transition  : .3s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ---------- EN-TÊTE ---------- */
+  .entete-inventaire .titre-page {
+    color: var(--vert-fonce);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .btn-nouveau {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .7rem 1.4rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff;
+    border: none;
+    border-radius: 11px;
+    font-weight: 600;
+    font-size: .9rem;
+    text-decoration: none;
+    box-shadow: 0 6px 18px -6px rgba(26,127,90,.55);
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .btn-nouveau:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(42,168,118,.65);
+    color: #fff;
+  }
+  .btn-nouveau:active { transform: translateY(0); }
+
+  /* ---------- MINI STATS ---------- */
+  .mini-stat {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    background: #fff;
+    border: 1px solid var(--bordure);
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+    box-shadow: var(--ombre);
+    transition: transform var(--transition), box-shadow var(--transition);
+    height: 100%;
+  }
+  .mini-stat:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgba(26,127,90,.12);
+  }
+  .mini-stat-icon {
+    width: 44px; height: 44px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+    transition: transform var(--transition);
+  }
+  .mini-stat:hover .mini-stat-icon { transform: scale(1.1) rotate(-4deg); }
+  .icone-vert   { background: rgba(26,127,90,.1);  color: var(--vert-pharma); }
+  .icone-bleu   { background: rgba(13,110,253,.1); color: #0d6efd; }
+  .icone-orange { background: rgba(253,126,20,.12);color: #fd7e14; }
+  .icone-rouge  { background: rgba(220,53,69,.1);  color: #dc3545; }
+
+  .mini-stat-value {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--texte);
+    line-height: 1.1;
+  }
+  .mini-stat-label {
+    font-size: .76rem;
+    color: var(--texte-doux);
+    font-weight: 500;
+  }
+
+  /* ---------- BARRE DE RECHERCHE ---------- */
+  .barre-recherche {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .recherche-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 240px;
+    max-width: 480px;
+  }
+  .recherche-wrap > i {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--texte-doux);
+    font-size: .95rem;
+    pointer-events: none;
+    transition: color var(--transition);
+  }
+  .recherche-wrap input {
+    width: 100%;
+    padding: .8rem 2.8rem .8rem 2.7rem;
+    border: 1.6px solid var(--bordure);
+    border-radius: 11px;
+    font-size: .9rem;
+    background: #fff;
+    color: var(--texte);
+    outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+  .recherche-wrap input:focus {
+    border-color: var(--vert-pharma);
+    box-shadow: 0 0 0 4px rgba(26,127,90,.12);
+  }
+  .recherche-wrap input:focus + .btn-effacer,
+  .recherche-wrap:focus-within > i { color: var(--vert-pharma); }
+
+  .btn-effacer {
+    position: absolute;
+    right: .55rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px; height: 28px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: #f0f3f5;
+    color: var(--texte-doux);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background var(--transition), color var(--transition);
+  }
+  .btn-effacer:hover { background: #fdecec; color: #dc3545; }
+
+  /* ---------- FILTRES CHIPS ---------- */
+  .filtres {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+  }
+  .filtre-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .5rem .9rem;
+    background: #fff;
+    border: 1.5px solid var(--bordure);
+    border-radius: 20px;
+    font-size: .82rem;
+    font-weight: 600;
+    color: var(--texte-doux);
+    cursor: pointer;
+    transition: background var(--transition), color var(--transition), border-color var(--transition), transform var(--transition);
+  }
+  .filtre-chip:hover {
+    border-color: var(--vert-pharma);
+    color: var(--vert-pharma);
+    transform: translateY(-1px);
+  }
+  .filtre-chip.actif {
+    background: var(--vert-pharma);
+    border-color: var(--vert-pharma);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(26,127,90,.3);
+  }
+
+  /* ---------- CARTE TABLEAU ---------- */
+  .data-card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid var(--bordure);
+    box-shadow: var(--ombre);
+    overflow: hidden;
+    transition: box-shadow var(--transition);
+  }
+  .data-card:hover { box-shadow: 0 10px 28px rgba(0,0,0,.08); }
+
+  .data-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.15rem 1.4rem;
+    border-bottom: 1px solid var(--bordure);
+    background: linear-gradient(180deg, #fbfdfc, #fff);
+    flex-wrap: wrap;
+    gap: .8rem;
+  }
+  .data-card-titre {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0 0 .2rem;
+    color: var(--vert-fonce);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .data-card-sub { font-size: .78rem; color: #8a9aa3; }
+
+  /* ---------- TABLEAU ---------- */
+  #table-inventaire { width: 100%; border-collapse: collapse; }
+  #table-inventaire thead th {
+    background: #f8fafb;
+    color: #4a5b64;
+    font-weight: 600;
+    font-size: .76rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    padding: .8rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--bordure);
+  }
+  #table-inventaire tbody td {
+    padding: .85rem 1rem;
+    font-size: .9rem;
+    border-bottom: 1px solid #f1f4f6;
+    color: #2a3a44;
+    vertical-align: middle;
+    transition: background var(--transition);
+  }
+  #table-inventaire tbody tr { transition: background var(--transition), transform var(--transition); }
+  #table-inventaire tbody tr:hover td { background: #f4fbf8; }
+  #table-inventaire tbody tr.survol { transform: scale(1.001); }
+  #table-inventaire tbody tr:last-child td { border-bottom: none; }
+
+  /* Ligne qui apparaît après filtre */
+  .fade-in-row { animation: fadeRow .35s ease both; }
+  @keyframes fadeRow {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---------- IMAGE PRODUIT ---------- */
+  .img-produit {
+    width: 46px; height: 46px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1.5px solid var(--bordure);
+    flex-shrink: 0;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  #table-inventaire tbody tr:hover .img-produit {
+    transform: scale(1.08);
+    box-shadow: 0 4px 12px rgba(0,0,0,.12);
+  }
+  .img-produit-fallback {
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--vert-clair), #d4efe5);
+    color: var(--vert-fonce);
+    font-weight: 800;
+    font-size: 1.1rem;
+  }
+
+  .produit-nom { font-weight: 600; color: var(--texte); }
+  .produit-dci { font-size: .76rem; color: var(--texte-doux); }
+
+  /* ---------- BADGE CATÉGORIE ---------- */
+  .badge-categorie {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    background: #f0f3f5;
+    color: #4a5b64;
+    font-size: .78rem;
+    font-weight: 500;
+    padding: .3rem .7rem;
+    border-radius: 8px;
+  }
+  .badge-categorie i { font-size: .7rem; opacity: .7; }
+
+  /* ---------- PRIX ---------- */
+  .prix-valeur { font-weight: 700; color: var(--texte); }
+  .prix-devise { font-size: .72rem; color: var(--texte-doux); margin-left: .2rem; }
+
+  /* ---------- STOCK ---------- */
+  .stock-cell { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+  .stock-valeur { font-weight: 700; color: var(--texte); }
+  .stock-unites { font-size: .72rem; color: var(--texte-doux); }
+  .stock-bar {
+    width: 60px;
+    height: 6px;
+    background: #eef2f4;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .stock-bar-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width .8s cubic-bezier(.4,0,.2,1);
+  }
+  .fill-dispo    { background: linear-gradient(90deg, #1a7f5a, #34c98a); }
+  .fill-bas      { background: linear-gradient(90deg, #d39e00, #ffc107); }
+  .fill-rupture  { background: #dc3545; }
+
+  /* ---------- BADGES ÉTAT ---------- */
+  .badge-etat {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .78rem;
+    font-weight: 600;
+    padding: .35rem .8rem;
+    border-radius: 20px;
+  }
+  .badge-etat .point {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    animation: pulseDot 2s ease-in-out infinite;
+  }
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50%      { transform: scale(1.3); opacity: .65; }
+  }
+  .badge-dispo   { background: rgba(26,127,90,.12);  color: #0e5c3f; }
+  .badge-dispo   .point { background: #1a7f5a; }
+  .badge-bas     { background: rgba(255,193,7,.18);  color: #8a6100; }
+  .badge-bas     .point { background: #d39e00; }
+  .badge-rupture { background: rgba(220,53,69,.12);  color: #a52a2a; }
+  .badge-rupture .point { background: #dc3545; }
+
+  /* ---------- ACTIONS ---------- */
+  .actions-cell {
+    display: inline-flex;
+    gap: .4rem;
+    justify-content: flex-end;
+  }
+  .btn-action {
+    width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    font-size: .92rem;
+    text-decoration: none;
+    transition: background var(--transition), color var(--transition), transform var(--transition);
+  }
+  .btn-action-voir {
+    background: rgba(13,110,253,.08);
+    color: #0d6efd;
+  }
+  .btn-action-voir:hover {
+    background: #0d6efd;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(13,110,253,.35);
+  }
+  .btn-action-modifier {
+    background: rgba(108,117,125,.1);
+    color: #6c757d;
+  }
+  .btn-action-modifier:hover {
+    background: #6c757d;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(108,117,125,.3);
+  }
+
+  /* ---------- ÉTAT VIDE ---------- */
+  .etat-vide { padding: 1rem; }
+  .etat-vide-icon {
+    width: 72px; height: 72px;
+    margin: 0 auto 1rem;
+    display: grid; place-items: center;
+    background: var(--vert-clair);
+    color: var(--vert-pharma);
+    border-radius: 50%;
+    font-size: 2rem;
+  }
+  .etat-vide h5 { font-weight: 700; color: var(--texte); }
+  .etat-vide p { color: var(--texte-doux); }
+
+  /* ---------- AUCUN RÉSULTAT ---------- */
+  .aucun-resultat {
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--texte-doux);
+  }
+  .aucun-resultat i {
+    font-size: 2.2rem;
+    color: #c8d8d2;
+    display: block;
+    margin-bottom: .6rem;
+  }
+
+  /* ---------- ANIMATIONS D'APPARITION ---------- */
+  .a-animer {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.3,1);
+  }
+  .a-animer.apparait {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 767.98px) {
+    .mini-stat { padding: .85rem; gap: .7rem; }
+    .mini-stat-icon { width: 38px; height: 38px; font-size: 1.05rem; }
+    .mini-stat-value { font-size: 1.1rem; }
+    .barre-recherche { flex-direction: column; align-items: stretch; }
+    .recherche-wrap { max-width: 100%; }
+    .filtres { overflow-x: auto; flex-wrap: nowrap; padding-bottom: .3rem; }
+    .data-card thead th { font-size: .7rem; padding: .65rem .7rem; }
+    #table-inventaire tbody td { font-size: .84rem; padding: .7rem; }
+    .stock-bar { display: none; }
+  }
+
+  /* ---------- ACCESSIBILITÉ ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
+
 {% endblock %}

@@ -3,7 +3,8 @@ from django.db import models
 from django.db.models import Sum
 from django.utils import timezone
 
-
+# Un lot est signalé "expire bientôt" quand il reste moins de ce nombre de jours
+SEUIL_PEREMPTION_JOURS = 90
 # =====================================================================
 # CATÉGORIE : sert à classer les produits (Antibiotiques, Antalgiques...)
 # =====================================================================

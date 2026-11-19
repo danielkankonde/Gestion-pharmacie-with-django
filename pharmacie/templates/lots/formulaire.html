@@ -1,0 +1,98 @@
+
+{% extends "base_app.html" %}
+
+{% block titre %}
+    {% if object %}Modifier un lot{% else %}Enregistrer un nouvel arrivage{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="mb-4">
+        <h4 class="fw-bold">
+            {% if object %}
+                Modifier les informations du lot
+            {% else %}
+                Enregistrer un nouvel arrivage
+            {% endif %}
+        </h4>
+
+        <p class="text-muted">
+            {% if object %}
+                Corrigez les informations générales du lot.
+                La quantité en stock ne peut pas être modifiée ici.
+            {% else %}
+                Renseignez les informations du médicament reçu.
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            {% if object %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle me-2"></i>
+                Quantité actuellement disponible :
+                <strong>{{ object.quantite }}</strong>.
+                Pour modifier le stock, utilisez les mouvements de stock.
+            </div>
+            {% endif %}
+
+            <form method="POST">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="row g-3">
+
+                    {% for field in form %}
+                    <div class="col-md-6">
+
+                        <label class="form-label fw-semibold">
+                            {{ field.label }}
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.help_text %}
+                            <small class="text-muted">
+                                {{ field.help_text }}
+                            </small>
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <div class="text-danger small">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+
+                    </div>
+                    {% endfor %}
+
+                </div>
+
+                <hr class="my-4">
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle me-1"></i>
+                        {% if object %}Enregistrer les modifications{% else %}Enregistrer le lot{% endif %}
+                    </button>
+
+                    <a href="{% url 'liste_lots' %}" class="btn btn-light">
+                        Annuler
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

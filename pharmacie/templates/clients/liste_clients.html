@@ -1,0 +1,69 @@
+
+{% extends "base_app.html" %}
+
+{% block titre %}Gestion des clients{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold">Gestion des clients</h4>
+            <p class="text-muted mb-0">Liste des clients de la pharmacie</p>
+        </div>
+
+        <a href="{% url 'ajouter_client' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i> Ajouter un client
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Nom du client</th>
+                            <th>Téléphone</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for client in clients %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td class="fw-semibold">{{ client.nom }}</td>
+                            <td>{{ client.telephone|default:"Non renseigné" }}</td>
+                            <td>
+                                <a href="{% url 'modifier_client' client.pk %}"
+                                   class="btn btn-sm btn-outline-primary"
+                                   title="Modifier">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+
+                                {% if user.is_superuser %}
+                                <a href="{% url 'supprimer_client' client.pk %}"
+                                   class="btn btn-sm btn-outline-danger"
+                                   title="Supprimer">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">
+                                Aucun client enregistré.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

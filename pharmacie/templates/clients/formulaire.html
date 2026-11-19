@@ -1,0 +1,52 @@
+
+{% extends "base_app.html" %}
+
+{% block titre %}
+    {% if object %}Modifier le client{% else %}Ajouter un client{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <div class="mb-4">
+        <h4 class="fw-bold">
+            {% if object %}Modifier le client{% else %}Ajouter un client{% endif %}
+        </h4>
+        <p class="text-muted">Renseignez les informations du client.</p>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form method="POST">
+                {% csrf_token %}
+
+                {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        {{ field.label }}
+                    </label>
+
+                    {{ field }}
+
+                    {% for error in field.errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Enregistrer
+                    </button>
+
+                    <a href="{% url 'liste_clients' %}" class="btn btn-light">
+                        Annuler
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

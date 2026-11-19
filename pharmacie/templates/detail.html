@@ -1,5 +1,5 @@
     <!--  --------------------------------produit------------------------------------------- -- -->
-{% extends 'base.html' %}
+{% extends 'base_app.html' %}
 {% block content %}
 {% if produit.quantite == 0 %}
 <h3 style="color: red;">Le produit {{ produit.name }} n'est pas disponible</h3>
