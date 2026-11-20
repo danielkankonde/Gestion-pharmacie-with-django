@@ -1,52 +1,268 @@
-
 {% extends "base_app.html" %}
+{% load static %}
 
 {% block titre %}
     {% if object %}Modifier le fournisseur{% else %}Ajouter un fournisseur{% endif %}
 {% endblock %}
 
 {% block content %}
-<div class="container-fluid">
+<div class="container-fluid formulaire-fournisseur-page">
 
-    <div class="mb-4">
-        <h4 class="fw-bold">
-            {% if object %}Modifier le fournisseur{% else %}Ajouter un fournisseur{% endif %}
-        </h4>
-        <p class="text-muted">Renseignez les informations du fournisseur.</p>
+    <!-- ========== EN-TÊTE ========== -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 entete-form">
+        <div>
+            <h2 class="fw-bold mb-1 titre-page">
+                <i class="bi bi-{% if object %}pencil-square{% else %}person-plus{% endif %} text-success"></i>
+                {% if object %}Modifier le fournisseur{% else %}Ajouter un fournisseur{% endif %}
+            </h2>
+            <p class="text-muted mb-0">
+                {% if object %}Corrigez les informations du fournisseur.{% else %}Renseignez les informations du nouveau fournisseur.{% endif %}
+            </p>
+        </div>
+        <a href="{% url 'liste_fournisseurs' %}" class="btn-retour">
+            <i class="bi bi-arrow-left"></i> Retour à la liste
+        </a>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <form method="POST">
+    <!-- ========== CARTE FORMULAIRE ========== -->
+    <div class="form-card">
+        <div class="form-card-header">
+            <div class="form-card-header-icon">
+                <i class="bi bi-{% if object %}pencil{% else %}truck{% endif %}"></i>
+            </div>
+            <div>
+                <h5 class="form-card-titre">
+                    {% if object %}Informations du fournisseur{% else %}Détails du fournisseur{% endif %}
+                </h5>
+                <small class="form-card-sub">
+                    Les champs marqués d'un <span class="text-danger fw-bold">*</span> sont obligatoires.
+                </small>
+            </div>
+        </div>
+
+        <div class="form-card-body">
+            <form method="POST" id="form-fournisseur" novalidate>
                 {% csrf_token %}
 
-                {% for field in form %}
-                <div class="mb-3">
-                    <label class="form-label fw-semibold">
-                        {{ field.label }}
-                    </label>
+                {% if form.non_field_errors %}
+                    <div class="alerte-form alerte-danger mb-3">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <div>{{ form.non_field_errors }}</div>
+                    </div>
+                {% endif %}
 
-                    {{ field }}
-
-                    {% for error in field.errors %}
-                    <div class="text-danger small">{{ error }}</div>
+                <div class="row g-3">
+                    {% for field in form %}
+                    <div class="col-md-6">
+                        <label class="form-label" for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                            {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                        </label>
+                        <div class="champ-form">{{ field }}</div>
+                        {% if field.help_text %}
+                            <div class="aide-form">
+                                <i class="bi bi-info-circle"></i> {{ field.help_text }}
+                            </div>
+                        {% endif %}
+                        {% for error in field.errors %}
+                            <div class="erreur-form">
+                                <i class="bi bi-exclamation-circle"></i> {{ error }}
+                            </div>
+                        {% endfor %}
+                    </div>
                     {% endfor %}
                 </div>
-                {% endfor %}
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-check-circle me-1"></i>
-                        Enregistrer
-                    </button>
-
-                    <a href="{% url 'liste_fournisseurs' %}" class="btn btn-light">
-                        Annuler
+                <!-- Actions -->
+                <div class="form-actions">
+                    <a href="{% url 'liste_fournisseurs' %}" class="btn-annuler">
+                        <i class="bi bi-x-lg"></i> Annuler
                     </a>
+                    <button type="submit" class="btn-enregistrer" id="btn-submit">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>{% if object %}Enregistrer les modifications{% else %}Enregistrer le fournisseur{% endif %}</span>
+                    </button>
                 </div>
             </form>
         </div>
     </div>
-
 </div>
+
+<script>
+  (function () {
+    'use strict';
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('apparait');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.entete-form, .form-card, .alerte-form').forEach((el) => {
+      el.classList.add('a-animer');
+      observer.observe(el);
+    });
+
+    document.querySelectorAll('.champ-form input, .champ-form select, .champ-form textarea').forEach((champ) => {
+      champ.addEventListener('focus', () => champ.closest('.champ-form').classList.add('focus'));
+      champ.addEventListener('blur',  () => champ.closest('.champ-form').classList.remove('focus'));
+    });
+
+    const form = document.getElementById('form-fournisseur');
+    const btn = document.getElementById('btn-submit');
+    form.addEventListener('submit', function () {
+      btn.classList.add('chargement');
+      btn.disabled = true;
+      btn.querySelector('span').textContent = 'Enregistrement…';
+    });
+
+  })();
+</script>
+
+<style>
+  .formulaire-fournisseur-page {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --bordure     : #e2e9ec;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --transition  : .3s cubic-bezier(.4,0,.2,1);
+  }
+
+  .entete-form .titre-page {
+    color: var(--vert-fonce);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .btn-retour {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .55rem 1.1rem; background: #fff;
+    border: 1.5px solid var(--bordure); border-radius: 10px;
+    color: var(--texte); font-weight: 600; font-size: .87rem;
+    text-decoration: none;
+    transition: background var(--transition), transform var(--transition),
+                border-color var(--transition), color var(--transition);
+  }
+  .btn-retour:hover {
+    background: var(--vert-clair); border-color: var(--vert-pharma);
+    color: var(--vert-fonce); transform: translateX(-3px);
+  }
+
+  .form-card {
+    background: #fff; border-radius: 18px; border: 1px solid var(--bordure);
+    box-shadow: 0 6px 28px rgba(0,0,0,.07); overflow: hidden;
+  }
+  .form-card-header {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1.4rem 1.8rem;
+    background: linear-gradient(135deg, #f0faf6, #ffffff);
+    border-bottom: 1px solid var(--bordure);
+  }
+  .form-card-header-icon {
+    width: 48px; height: 48px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff; border-radius: 14px; font-size: 1.4rem;
+    box-shadow: 0 8px 20px -6px rgba(26,127,90,.5); flex-shrink: 0;
+  }
+  .form-card-titre { font-size: 1.05rem; font-weight: 700; color: var(--vert-fonce); margin: 0; }
+  .form-card-sub { font-size: .82rem; color: var(--texte-doux); }
+  .form-card-body { padding: 1.8rem; }
+
+  .form-label {
+    font-size: .85rem; font-weight: 600; color: #2a3a44;
+    margin-bottom: .45rem; display: block;
+  }
+  .champ-form { position: relative; transition: transform var(--transition); }
+  .champ-form.focus { transform: translateY(-1px); }
+  .champ-form input, .champ-form select, .champ-form textarea {
+    width: 100%; padding: .78rem 1rem;
+    border: 1.6px solid var(--bordure); border-radius: 11px;
+    font-size: .92rem; color: var(--texte); background: #fafcfb;
+    transition: border-color var(--transition), box-shadow var(--transition),
+                background var(--transition);
+    outline: none;
+  }
+  .champ-form input:focus, .champ-form select:focus, .champ-form textarea:focus {
+    border-color: var(--vert-pharma); background: #fff;
+    box-shadow: 0 0 0 4px rgba(26,127,90,.12);
+  }
+  .champ-form input:hover:not(:focus), .champ-form select:hover:not(:focus), .champ-form textarea:hover:not(:focus) {
+    border-color: #c8d8d2;
+  }
+
+  .aide-form {
+    font-size: .78rem; color: var(--texte-doux);
+    margin-top: .4rem; display: flex; align-items: center; gap: .35rem;
+  }
+  .aide-form i { color: var(--vert-pharma); }
+  .erreur-form {
+    font-size: .8rem; color: #dc3545; font-weight: 500;
+    margin-top: .4rem; display: flex; align-items: center; gap: .35rem;
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .alerte-form {
+    display: flex; gap: .7rem; padding: .9rem 1.1rem;
+    border-radius: 12px; margin-bottom: 1rem; font-size: .88rem;
+    border-left: 4px solid; animation: slideIn .35s ease;
+  }
+  .alerte-form i { font-size: 1.1rem; flex-shrink: 0; margin-top: .1rem; }
+  .alerte-danger { background: #fdecec; color: #a52a2a; border-color: #dc3545; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
+
+  .form-actions {
+    display: flex; justify-content: flex-end; gap: .8rem;
+    padding-top: 1.5rem; margin-top: 1rem;
+    border-top: 2px solid #f1f4f6; flex-wrap: wrap;
+  }
+  .btn-annuler {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .7rem 1.4rem; background: #fff;
+    border: 1.5px solid var(--bordure); border-radius: 10px;
+    color: var(--texte-doux); font-weight: 600; font-size: .88rem;
+    text-decoration: none;
+    transition: background var(--transition), color var(--transition), border-color var(--transition);
+  }
+  .btn-annuler:hover {
+    background: #f8fafb; border-color: #c8d8d2; color: var(--texte);
+  }
+  .btn-enregistrer {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .75rem 1.6rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    border: none; border-radius: 10px; color: #fff;
+    font-weight: 600; font-size: .9rem; cursor: pointer;
+    position: relative; overflow: hidden;
+    transition: transform var(--transition), box-shadow var(--transition);
+    box-shadow: 0 6px 18px -6px rgba(26,127,90,.55);
+  }
+  .btn-enregistrer:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(26,127,90,.65);
+  }
+  .btn-enregistrer:disabled { opacity: .75; cursor: not-allowed; transform: none; }
+  .btn-enregistrer.chargement::after {
+    content: ''; position: absolute;
+    width: 16px; height: 16px;
+    border: 2.4px solid rgba(255,255,255,.4); border-top-color: #fff;
+    border-radius: 50%; right: 1rem;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .a-animer { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.3,1); }
+  .a-animer.apparait { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 767.98px) {
+    .form-card-body { padding: 1.2rem; }
+    .form-card-header { padding: 1rem 1.2rem; }
+    .form-actions { justify-content: stretch; }
+    .btn-annuler, .btn-enregistrer { flex: 1; justify-content: center; }
+  }
+</style>
+
 {% endblock %}

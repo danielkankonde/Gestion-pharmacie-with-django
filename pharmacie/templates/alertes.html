@@ -1,51 +1,133 @@
-
 {% extends "base_app.html" %}
+{% load static %}
 
 {% block titre %}Alertes - Gestion Pharmacie{% endblock %}
 
 {% block content %}
 
-<div class="container-fluid">
+<div class="container-fluid alertes-page">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <!-- ========== EN-TÊTE ========== -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 entete-alertes">
         <div>
-            <h4 class="fw-bold mb-1">Alertes de la pharmacie</h4>
+            <h2 class="fw-bold mb-1 titre-page">
+                <i class="bi bi-bell-fill text-success"></i> Alertes de la pharmacie
+            </h2>
             <p class="text-muted mb-0">
-                Surveillance des stocks et des dates d'expiration.
+                Surveillance en temps réel des stocks et des dates d'expiration.
             </p>
         </div>
+        <span class="badge-date-alertes">
+            <i class="bi bi-clock-history"></i> Mise à jour : {% now "d/m/Y H:i" %}
+        </span>
     </div>
 
-    <!-- Ruptures de stock -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-danger text-white">
-            <i class="bi bi-exclamation-octagon me-2"></i>
-            Médicaments en rupture de stock
-            <span class="badge bg-light text-danger ms-2">
-                {{ ruptures|length }}
+    <!-- ========== RÉSUMÉ DES ALERTES ========== -->
+    <div class="row g-3 mb-4 stats-alertes">
+
+        <div class="col-6 col-md-3">
+            <div class="alerte-stat stat-rupture">
+                <div class="alerte-stat-icon">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                </div>
+                <div class="alerte-stat-body">
+                    <div class="alerte-stat-value">{{ ruptures|length }}</div>
+                    <div class="alerte-stat-label">Ruptures</div>
+                </div>
+                <div class="alerte-stat-pulse"></div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <div class="alerte-stat stat-bas">
+                <div class="alerte-stat-icon">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+                <div class="alerte-stat-body">
+                    <div class="alerte-stat-value">{{ stock_bas|length }}</div>
+                    <div class="alerte-stat-label">Stocks bas</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <div class="alerte-stat stat-perime">
+                <div class="alerte-stat-icon">
+                    <i class="bi bi-calendar-x-fill"></i>
+                </div>
+                <div class="alerte-stat-body">
+                    <div class="alerte-stat-value">{{ lots_perimes|length }}</div>
+                    <div class="alerte-stat-label">Lots périmés</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-md-3">
+            <div class="alerte-stat stat-proche">
+                <div class="alerte-stat-icon">
+                    <i class="bi bi-calendar-event-fill"></i>
+                </div>
+                <div class="alerte-stat-body">
+                    <div class="alerte-stat-value">{{ lots_proches|length }}</div>
+                    <div class="alerte-stat-label">Expirent bientôt</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ========== ALERTE : RUPTURES ========== -->
+    <section class="alerte-bloc alerte-bloc-danger">
+
+        <div class="alerte-bloc-header">
+            <div class="alerte-bloc-titre-wrap">
+                <div class="alerte-bloc-icon icone-danger">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                </div>
+                <div>
+                    <h5 class="alerte-bloc-titre">Médicaments en rupture de stock</h5>
+                    <small class="alerte-bloc-sub">Ces produits ne sont plus disponibles à la vente.</small>
+                </div>
+            </div>
+            <span class="alerte-bloc-badge badge-danger">
+                {{ ruptures|length }} élément{{ ruptures|length|pluralize }}
             </span>
         </div>
 
-        <div class="card-body">
+        <div class="alerte-bloc-body">
             {% if ruptures %}
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle">
+                    <table class="table table-alertes align-middle">
                         <thead>
                             <tr>
-                                <th>Médicament</th>
+                                <th class="px-3">Médicament</th>
                                 <th>Dosage</th>
                                 <th>Seuil d'alerte</th>
                                 <th>Stock actuel</th>
+                                <th class="text-end pe-3">Statut</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for produit in ruptures %}
                             <tr>
-                                <td>{{ produit.name }}</td>
-                                <td>{{ produit.dosage|default:"-" }}</td>
-                                <td>{{ produit.seuil_alerte }}</td>
-                                <td>
-                                    <span class="badge bg-danger">Rupture</span>
+                                <td class="px-3">
+                                    <div class="produit-cell">
+                                        <div class="produit-avatar produit-avatar-danger">
+                                            {{ produit.name|first|upper }}
+                                        </div>
+                                        <div>
+                                            <div class="produit-nom">{{ produit.name }}</div>
+                                            <small class="produit-sub">{{ produit.categorie.name|default:"Sans catégorie" }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ produit.dosage|default:"—" }}</td>
+                                <td><span class="seuil-badge">{{ produit.seuil_alerte }}</span></td>
+                                <td><span class="stock-zero">0</span></td>
+                                <td class="text-end pe-3">
+                                    <span class="badge-statut badge-rupture">
+                                        <span class="point"></span> Rupture
+                                    </span>
                                 </td>
                             </tr>
                             {% endfor %}
@@ -53,156 +135,705 @@
                     </table>
                 </div>
             {% else %}
-                <p class="text-success mb-0">
-                    <i class="bi bi-check-circle me-2"></i>
-                    Aucun médicament en rupture de stock.
-                </p>
+                <div class="etat-ok">
+                    <div class="etat-ok-icon"><i class="bi bi-check2-circle"></i></div>
+                    <div>
+                        <strong>Aucune rupture de stock</strong>
+                        <p class="mb-0">Tous les médicaments sont disponibles.</p>
+                    </div>
+                </div>
             {% endif %}
         </div>
-    </div>
+    </section>
 
-    <!-- Stocks bas -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-warning text-dark">
-            <i class="bi bi-exclamation-triangle me-2"></i>
-            Stocks faibles
-            <span class="badge bg-dark ms-2">
-                {{ stock_bas|length }}
+    <!-- ========== ALERTE : STOCKS BAS ========== -->
+    <section class="alerte-bloc alerte-bloc-warning">
+
+        <div class="alerte-bloc-header">
+            <div class="alerte-bloc-titre-wrap">
+                <div class="alerte-bloc-icon icone-warning">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+                <div>
+                    <h5 class="alerte-bloc-titre">Stocks faibles</h5>
+                    <small class="alerte-bloc-sub">Ces produits approchent du seuil critique.</small>
+                </div>
+            </div>
+            <span class="alerte-bloc-badge badge-warning">
+                {{ stock_bas|length }} élément{{ stock_bas|length|pluralize }}
             </span>
         </div>
 
-        <div class="card-body">
+        <div class="alerte-bloc-body">
             {% if stock_bas %}
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle">
+                    <table class="table table-alertes align-middle">
                         <thead>
                             <tr>
-                                <th>Médicament</th>
+                                <th class="px-3">Médicament</th>
                                 <th>Dosage</th>
                                 <th>Stock actuel</th>
                                 <th>Seuil d'alerte</th>
+                                <th class="text-end pe-3">Statut</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for produit in stock_bas %}
                             <tr>
-                                <td>{{ produit.name }}</td>
-                                <td>{{ produit.dosage|default:"-" }}</td>
+                                <td class="px-3">
+                                    <div class="produit-cell">
+                                        <div class="produit-avatar produit-avatar-warning">
+                                            {{ produit.name|first|upper }}
+                                        </div>
+                                        <div>
+                                            <div class="produit-nom">{{ produit.name }}</div>
+                                            <small class="produit-sub">{{ produit.categorie.name|default:"Sans catégorie" }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ produit.dosage|default:"—" }}</td>
                                 <td>
-                                    <span class="badge bg-warning text-dark">
-                                        {{ produit.stock_actuel }}
+                                    <div class="stock-mini-bar">
+                                        <span class="stock-mini-valeur">{{ produit.stock_actuel }}</span>
+                                        <div class="stock-mini-track">
+                                            <div class="stock-mini-fill fill-warning"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><span class="seuil-badge">{{ produit.seuil_alerte }}</span></td>
+                                <td class="text-end pe-3">
+                                    <span class="badge-statut badge-bas">
+                                        <span class="point"></span> Bas
                                     </span>
                                 </td>
-                                <td>{{ produit.seuil_alerte }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
             {% else %}
-                <p class="text-success mb-0">
-                    Aucun stock faible.
-                </p>
+                <div class="etat-ok">
+                    <div class="etat-ok-icon"><i class="bi bi-check2-circle"></i></div>
+                    <div>
+                        <strong>Aucun stock faible</strong>
+                        <p class="mb-0">Tous les niveaux de stock sont corrects.</p>
+                    </div>
+                </div>
             {% endif %}
         </div>
-    </div>
+    </section>
 
-    <!-- Lots périmés -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-danger text-white">
-            <i class="bi bi-calendar-x me-2"></i>
-            Lots périmés
-            <span class="badge bg-light text-danger ms-2">
-                {{ lots_perimes|length }}
+    <!-- ========== ALERTE : LOTS PÉRIMÉS ========== -->
+    <section class="alerte-bloc alerte-bloc-danger">
+
+        <div class="alerte-bloc-header">
+            <div class="alerte-bloc-titre-wrap">
+                <div class="alerte-bloc-icon icone-danger">
+                    <i class="bi bi-calendar-x-fill"></i>
+                </div>
+                <div>
+                    <h5 class="alerte-bloc-titre">Lots périmés</h5>
+                    <small class="alerte-bloc-sub">À retirer immédiatement du stock vendable.</small>
+                </div>
+            </div>
+            <span class="alerte-bloc-badge badge-danger">
+                {{ lots_perimes|length }} lot{{ lots_perimes|length|pluralize }}
             </span>
         </div>
 
-        <div class="card-body">
+        <div class="alerte-bloc-body">
             {% if lots_perimes %}
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle">
+                    <table class="table table-alertes align-middle">
                         <thead>
                             <tr>
-                                <th>Médicament</th>
-                                <th>Numéro du lot</th>
-                                <th>Quantité restante</th>
+                                <th class="px-3">Médicament</th>
+                                <th>N° de lot</th>
+                                <th>Quantité</th>
                                 <th>Date d'expiration</th>
-                                <th>Fournisseur</th>
+                                <th class="pe-3">Fournisseur</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for lot in lots_perimes %}
                             <tr>
-                                <td>{{ lot.produit.name }}</td>
-                                <td>{{ lot.numero_lot }}</td>
-                                <td>{{ lot.quantite }}</td>
-                                <td class="text-danger fw-bold">
-                                    {{ lot.date_expiration|date:"d/m/Y" }}
+                                <td class="px-3">
+                                    <div class="produit-cell">
+                                        <div class="produit-avatar produit-avatar-danger">
+                                            {{ lot.produit.name|first|upper }}
+                                        </div>
+                                        <div>
+                                            <div class="produit-nom">{{ lot.produit.name }}</div>
+                                            <small class="produit-sub">{{ lot.produit.dosage|default:"—" }}</small>
+                                        </div>
+                                    </div>
                                 </td>
-                                <td>{{ lot.fournisseur|default:"-" }}</td>
+                                <td><span class="lot-badge">{{ lot.numero_lot }}</span></td>
+                                <td><span class="qte-badge">{{ lot.quantite }}</span></td>
+                                <td>
+                                    <span class="date-badge date-danger">
+                                        <i class="bi bi-calendar-x"></i>
+                                        {{ lot.date_expiration|date:"d/m/Y" }}
+                                    </span>
+                                </td>
+                                <td class="pe-3">{{ lot.fournisseur|default:"—" }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
             {% else %}
-                <p class="text-success mb-0">
-                    Aucun lot périmé en stock.
-                </p>
+                <div class="etat-ok">
+                    <div class="etat-ok-icon"><i class="bi bi-check2-circle"></i></div>
+                    <div>
+                        <strong>Aucun lot périmé</strong>
+                        <p class="mb-0">Tous les lots en stock sont encore valides.</p>
+                    </div>
+                </div>
             {% endif %}
         </div>
-    </div>
+    </section>
 
-    <!-- Lots proches de l'expiration -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-info text-white">
-            <i class="bi bi-calendar-event me-2"></i>
-            Lots proches de l'expiration
-            <span class="badge bg-light text-info ms-2">
-                {{ lots_proches|length }}
+    <!-- ========== ALERTE : LOTS PROCHE EXPIRATION ========== -->
+    <section class="alerte-bloc alerte-bloc-info">
+
+        <div class="alerte-bloc-header">
+            <div class="alerte-bloc-titre-wrap">
+                <div class="alerte-bloc-icon icone-info">
+                    <i class="bi bi-calendar-event-fill"></i>
+                </div>
+                <div>
+                    <h5 class="alerte-bloc-titre">Lots proches de l'expiration</h5>
+                    <small class="alerte-bloc-sub">
+                        Expirent dans les {{ seuil_jours }} prochains jours — à surveiller.
+                    </small>
+                </div>
+            </div>
+            <span class="alerte-bloc-badge badge-info">
+                {{ lots_proches|length }} lot{{ lots_proches|length|pluralize }}
             </span>
         </div>
 
-        <div class="card-body">
-            <p class="text-muted">
-                Lots qui expirent dans les {{ seuil_jours }} prochains jours.
-            </p>
-
+        <div class="alerte-bloc-body">
             {% if lots_proches %}
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle">
+                    <table class="table table-alertes align-middle">
                         <thead>
                             <tr>
-                                <th>Médicament</th>
-                                <th>Numéro du lot</th>
-                                <th>Quantité restante</th>
+                                <th class="px-3">Médicament</th>
+                                <th>N° de lot</th>
+                                <th>Quantité</th>
                                 <th>Date d'expiration</th>
-                                <th>Fournisseur</th>
+                                <th class="pe-3">Fournisseur</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for lot in lots_proches %}
                             <tr>
-                                <td>{{ lot.produit.name }}</td>
-                                <td>{{ lot.numero_lot }}</td>
-                                <td>{{ lot.quantite }}</td>
-                                <td class="text-warning fw-bold">
-                                    {{ lot.date_expiration|date:"d/m/Y" }}
+                                <td class="px-3">
+                                    <div class="produit-cell">
+                                        <div class="produit-avatar produit-avatar-info">
+                                            {{ lot.produit.name|first|upper }}
+                                        </div>
+                                        <div>
+                                            <div class="produit-nom">{{ lot.produit.name }}</div>
+                                            <small class="produit-sub">{{ lot.produit.dosage|default:"—" }}</small>
+                                        </div>
+                                    </div>
                                 </td>
-                                <td>{{ lot.fournisseur|default:"-" }}</td>
+                                <td><span class="lot-badge">{{ lot.numero_lot }}</span></td>
+                                <td><span class="qte-badge">{{ lot.quantite }}</span></td>
+                                <td>
+                                    <span class="date-badge date-warning">
+                                        <i class="bi bi-calendar-event"></i>
+                                        {{ lot.date_expiration|date:"d/m/Y" }}
+                                    </span>
+                                </td>
+                                <td class="pe-3">{{ lot.fournisseur|default:"—" }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
                 </div>
             {% else %}
-                <p class="text-success mb-0">
-                    Aucun lot proche de l'expiration.
-                </p>
+                <div class="etat-ok">
+                    <div class="etat-ok-icon"><i class="bi bi-check2-circle"></i></div>
+                    <div>
+                        <strong>Aucun lot proche de l'expiration</strong>
+                        <p class="mb-0">Tous les lots ont une date de péremption confortable.</p>
+                    </div>
+                </div>
             {% endif %}
         </div>
-    </div>
+    </section>
 
 </div>
+
+<!-- ========== SCRIPT ========== -->
+<script>
+  (function () {
+    'use strict';
+
+    // Animation d'apparition au scroll
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('apparait');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll(
+      '.entete-alertes, .alerte-stat, .alerte-bloc'
+    ).forEach((el) => {
+      el.classList.add('a-animer');
+      observer.observe(el);
+    });
+
+    // Animation des compteurs
+    const animerCompteur = (el) => {
+      const cible = parseInt(el.textContent, 10);
+      if (isNaN(cible) || cible === 0) return;
+      const duree = 700;
+      const debut = performance.now();
+      const step = (now) => {
+        const progression = Math.min((now - debut) / duree, 1);
+        const easeOut = 1 - Math.pow(1 - progression, 3);
+        el.textContent = Math.round(cible * easeOut);
+        if (progression < 1) requestAnimationFrame(step);
+        else el.textContent = cible;
+      };
+      requestAnimationFrame(step);
+    };
+
+    const obsCompteur = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          animerCompteur(entry.target);
+          obsCompteur.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    document.querySelectorAll('.alerte-stat-value').forEach((el) => obsCompteur.observe(el));
+
+    // Survol de ligne
+    document.querySelectorAll('table tbody tr').forEach((tr) => {
+      tr.addEventListener('mouseenter', () => tr.classList.add('survol'));
+      tr.addEventListener('mouseleave', () => tr.classList.remove('survol'));
+    });
+
+  })();
+</script>
+
+<!-- ========== STYLE (à déplacer dans app.css) ========== -->
+<style>
+  /* ---------- VARIABLES ---------- */
+  .alertes-page {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --bordure     : #e2e9ec;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --ombre       : 0 4px 20px rgba(0,0,0,.06);
+    --transition  : .3s cubic-bezier(.4,0,.2,1);
+    --rouge       : #dc3545;
+    --orange      : #fd7e14;
+    --jaune       : #d39e00;
+    --bleu        : #0d6efd;
+  }
+
+  /* ---------- EN-TÊTE ---------- */
+  .entete-alertes .titre-page {
+    color: var(--vert-fonce);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .badge-date-alertes {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    background: var(--vert-clair);
+    color: var(--vert-fonce);
+    padding: .5rem 1rem;
+    border-radius: 30px;
+    font-size: .82rem;
+    font-weight: 600;
+    border: 1px solid rgba(26,127,90,.15);
+  }
+
+  /* ---------- STATS D'ALERTE ---------- */
+  .alerte-stat {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    background: #fff;
+    border: 1px solid var(--bordure);
+    border-radius: 14px;
+    padding: 1.1rem 1.2rem;
+    box-shadow: var(--ombre);
+    overflow: hidden;
+    height: 100%;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .alerte-stat:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(0,0,0,.1);
+  }
+
+  /* Barre de couleur à gauche */
+  .alerte-stat::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    border-radius: 4px 0 0 4px;
+  }
+  .stat-rupture::before { background: var(--rouge); }
+  .stat-bas::before     { background: var(--jaune); }
+  .stat-perime::before  { background: var(--rouge); }
+  .stat-proche::before  { background: var(--bleu); }
+
+  .alerte-stat-icon {
+    width: 46px; height: 46px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+    transition: transform var(--transition);
+  }
+  .alerte-stat:hover .alerte-stat-icon { transform: scale(1.1) rotate(-6deg); }
+  .stat-rupture .alerte-stat-icon { background: rgba(220,53,69,.12);  color: var(--rouge); }
+  .stat-bas     .alerte-stat-icon { background: rgba(255,193,7,.16);  color: var(--jaune); }
+  .stat-perime  .alerte-stat-icon { background: rgba(220,53,69,.12);  color: var(--rouge); }
+  .stat-proche  .alerte-stat-icon { background: rgba(13,110,253,.1);  color: var(--bleu); }
+
+  .alerte-stat-value {
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: var(--texte);
+    line-height: 1.05;
+  }
+  .alerte-stat-label {
+    font-size: .76rem;
+    color: var(--texte-doux);
+    font-weight: 500;
+  }
+
+  /* Animation pulse pour les ruptures */
+  .alerte-stat-pulse {
+    position: absolute;
+    top: 1rem; right: 1rem;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--rouge);
+    animation: pulseRupture 1.8s ease-in-out infinite;
+  }
+  @keyframes pulseRupture {
+    0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 rgba(220,53,69,.6); }
+    50%      { transform: scale(1.15); opacity: .85; box-shadow: 0 0 0 6px rgba(220,53,69,0); }
+  }
+
+  /* ---------- BLOCS D'ALERTE ---------- */
+  .alerte-bloc {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid var(--bordure);
+    box-shadow: var(--ombre);
+    overflow: hidden;
+    margin-bottom: 1.4rem;
+    transition: box-shadow var(--transition);
+  }
+  .alerte-bloc:hover { box-shadow: 0 10px 28px rgba(0,0,0,.08); }
+
+  .alerte-bloc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.15rem 1.4rem;
+    border-bottom: 1px solid var(--bordure);
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .alerte-bloc-danger  .alerte-bloc-header { background: linear-gradient(135deg, #fff5f5, #ffffff); }
+  .alerte-bloc-warning .alerte-bloc-header { background: linear-gradient(135deg, #fffbf0, #ffffff); }
+  .alerte-bloc-info    .alerte-bloc-header { background: linear-gradient(135deg, #f0f7ff, #ffffff); }
+
+  .alerte-bloc-danger::before,
+  .alerte-bloc-warning::before,
+  .alerte-bloc-info::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+  .alerte-bloc-danger::before  { background: var(--rouge); }
+  .alerte-bloc-warning::before { background: var(--jaune); }
+  .alerte-bloc-info::before    { background: var(--bleu); }
+
+  .alerte-bloc-titre-wrap {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+  }
+  .alerte-bloc-icon {
+    width: 44px; height: 44px;
+    display: grid; place-items: center;
+    border-radius: 12px;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+  .icone-danger  { background: rgba(220,53,69,.12);  color: var(--rouge); }
+  .icone-warning { background: rgba(255,193,7,.16);  color: var(--jaune); }
+  .icone-info    { background: rgba(13,110,253,.1);  color: var(--bleu); }
+
+  .alerte-bloc-titre {
+    font-size: .98rem;
+    font-weight: 700;
+    color: var(--texte);
+    margin: 0 0 .15rem;
+  }
+  .alerte-bloc-sub {
+    font-size: .78rem;
+    color: var(--texte-doux);
+  }
+
+  .alerte-bloc-badge {
+    font-size: .78rem;
+    font-weight: 700;
+    padding: .4rem .9rem;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .badge-danger  { background: rgba(220,53,69,.12);  color: var(--rouge); }
+  .badge-warning { background: rgba(255,193,7,.18);  color: var(--jaune); }
+  .badge-info    { background: rgba(13,110,253,.1);  color: var(--bleu); }
+
+  .alerte-bloc-body { padding: 0; }
+
+  /* ---------- TABLEAU ALERTES ---------- */
+  .table-alertes {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0;
+  }
+  .table-alertes thead th {
+    background: #fafcfb;
+    color: #4a5b64;
+    font-weight: 600;
+    font-size: .74rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    padding: .75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid var(--bordure);
+  }
+  .table-alertes tbody td {
+    padding: .85rem 1rem;
+    font-size: .88rem;
+    border-bottom: 1px solid #f1f4f6;
+    color: var(--texte);
+    vertical-align: middle;
+    transition: background var(--transition);
+  }
+  .table-alertes tbody tr {
+    transition: background var(--transition);
+  }
+  .table-alertes tbody tr:hover td { background: #f9fbfc; }
+  .table-alertes tbody tr.survol td { background: #f4fbf8; }
+  .table-alertes tbody tr:last-child td { border-bottom: none; }
+
+  /* ---------- CELLULE PRODUIT ---------- */
+  .produit-cell {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+  }
+  .produit-avatar {
+    width: 36px; height: 36px;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    font-weight: 800;
+    font-size: .9rem;
+    flex-shrink: 0;
+  }
+  .produit-avatar-danger  { background: rgba(220,53,69,.12); color: var(--rouge); }
+  .produit-avatar-warning { background: rgba(255,193,7,.18); color: var(--jaune); }
+  .produit-avatar-info    { background: rgba(13,110,253,.1); color: var(--bleu); }
+
+  .produit-nom { font-weight: 600; font-size: .9rem; line-height: 1.2; }
+  .produit-sub { font-size: .74rem; color: var(--texte-doux); }
+
+  /* ---------- BADGES DIVERS ---------- */
+  .seuil-badge {
+    display: inline-block;
+    background: #f0f3f5;
+    color: #4a5b64;
+    font-weight: 600;
+    font-size: .82rem;
+    padding: .25rem .65rem;
+    border-radius: 8px;
+  }
+  .stock-zero {
+    display: inline-block;
+    background: rgba(220,53,69,.1);
+    color: var(--rouge);
+    font-weight: 800;
+    font-size: .9rem;
+    padding: .25rem .7rem;
+    border-radius: 8px;
+  }
+  .lot-badge {
+    display: inline-block;
+    font-family: 'Courier New', monospace;
+    background: #f0f3f5;
+    color: #4a5b64;
+    font-size: .78rem;
+    padding: .25rem .6rem;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+  .qte-badge {
+    display: inline-block;
+    background: #f0f3f5;
+    color: var(--texte);
+    font-weight: 700;
+    font-size: .82rem;
+    padding: .25rem .65rem;
+    border-radius: 8px;
+  }
+
+  /* ---------- STATUTS ---------- */
+  .badge-statut {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .76rem;
+    font-weight: 600;
+    padding: .35rem .8rem;
+    border-radius: 20px;
+  }
+  .badge-statut .point {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    animation: pulseDot 2s ease-in-out infinite;
+  }
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50%      { transform: scale(1.3); opacity: .6; }
+  }
+  .badge-rupture { background: rgba(220,53,69,.12); color: #a52a2a; }
+  .badge-rupture .point { background: var(--rouge); }
+  .badge-bas { background: rgba(255,193,7,.18); color: #8a6100; }
+  .badge-bas .point { background: var(--jaune); }
+
+  /* ---------- MINI BARRE DE STOCK ---------- */
+  .stock-mini-bar {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+  }
+  .stock-mini-valeur {
+    font-weight: 700;
+    color: var(--jaune);
+    font-size: .88rem;
+    min-width: 22px;
+  }
+  .stock-mini-track {
+    width: 60px;
+    height: 6px;
+    background: #eef2f4;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .stock-mini-fill {
+    height: 100%;
+    border-radius: 6px;
+    animation: fillAnim .8s ease both;
+  }
+  .fill-warning { width: 35%; background: linear-gradient(90deg, var(--jaune), #ffc107); }
+  @keyframes fillAnim {
+    from { width: 0; }
+  }
+
+  /* ---------- BADGES DATE ---------- */
+  .date-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .8rem;
+    font-weight: 600;
+    padding: .32rem .7rem;
+    border-radius: 20px;
+  }
+  .date-danger  { background: rgba(220,53,69,.1);  color: var(--rouge); }
+  .date-warning { background: rgba(255,193,7,.16); color: #8a6100; }
+
+  /* ---------- ÉTAT OK ---------- */
+  .etat-ok {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.4rem 1.5rem;
+  }
+  .etat-ok-icon {
+    width: 48px; height: 48px;
+    display: grid; place-items: center;
+    background: var(--vert-clair);
+    color: var(--vert-pharma);
+    border-radius: 50%;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+  }
+  .etat-ok strong {
+    font-size: .92rem;
+    color: var(--texte);
+    display: block;
+    margin-bottom: .15rem;
+  }
+  .etat-ok p {
+    font-size: .82rem;
+    color: var(--texte-doux);
+  }
+
+  /* ---------- ANIMATIONS D'APPARITION ---------- */
+  .a-animer {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.3,1);
+  }
+  .a-animer.apparait {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 767.98px) {
+    .alerte-stat { padding: .9rem; gap: .7rem; }
+    .alerte-stat-icon { width: 38px; height: 38px; font-size: 1.05rem; }
+    .alerte-stat-value { font-size: 1.25rem; }
+    .alerte-bloc-header { padding: .9rem 1rem; }
+    .alerte-bloc-icon { width: 38px; height: 38px; font-size: 1rem; }
+    .alerte-bloc-titre { font-size: .9rem; }
+    .alerte-bloc-badge { font-size: .72rem; padding: .3rem .7rem; }
+    .table-alertes thead th { font-size: .68rem; padding: .6rem .7rem; }
+    .table-alertes tbody td { font-size: .82rem; padding: .65rem .7rem; }
+    .produit-avatar { width: 32px; height: 32px; font-size: .82rem; }
+    .stock-mini-track { display: none; }
+  }
+
+  /* ---------- ACCESSIBILITÉ ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
 
 {% endblock %}

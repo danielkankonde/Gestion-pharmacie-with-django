@@ -18,8 +18,8 @@
             </p>
         </div>
 
-        <a href="" class="btn btn-success">
-            <i class="bi bi-export"></i>
+        <a href="" class="btn-exporter">
+            <i class="bi bi-download"></i>
             <span>Exporter</span>
         </a>
     </div>
@@ -479,6 +479,63 @@
     align-items: center;
     gap: .5rem;
   }
+    /* ---------- BOUTON EXPORTER ---------- */
+    .btn-exporter {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .7rem 1.4rem;
+    background: linear-gradient(135deg, var(--vert-pharma, #1a7f5a), var(--vert-hover, #2aa876));
+    color: #fff;
+    border: none;
+    border-radius: 11px;
+    font-weight: 600;
+    font-size: .9rem;
+    text-decoration: none;
+    box-shadow: 0 6px 18px -6px rgba(26, 127, 90, .55);
+    position: relative;
+    overflow: hidden;
+    transition: transform .3s cubic-bezier(.4,0,.2,1),
+                box-shadow .3s cubic-bezier(.4,0,.2,1),
+                background .3s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* Effet de brillance au survol */
+    .btn-exporter::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent);
+    transition: left .6s ease;
+    }
+
+    .btn-exporter:hover {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, var(--vert-hover, #2aa876), var(--vert-eclat, #34c98a));
+    box-shadow: 0 12px 26px -6px rgba(42, 168, 118, .65);
+    color: #fff;
+    }
+
+    .btn-exporter:hover::before {
+    left: 100%;
+    }
+
+    .btn-exporter:active {
+    transform: translateY(0);
+    box-shadow: 0 4px 12px -4px rgba(26, 127, 90, .5);
+    }
+
+    .btn-exporter i {
+    font-size: 1rem;
+    transition: transform .3s ease;
+    }
+
+    .btn-exporter:hover i {
+    transform: translateY(-1px);
+    }
   .badge-date-dashboard {
     display: inline-flex;
     align-items: center;

@@ -1,50 +1,315 @@
-
 {% extends "base_app.html" %}
+{% load static %}
 
 {% block titre %}Confirmer la suppression{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
+<div class="container-fluid suppression-page">
 
-    <div class="card shadow-sm mx-auto" style="max-width: 550px;">
-        <div class="card-body text-center p-4">
-
-            <i class="bi bi-exclamation-triangle text-danger"
-               style="font-size: 3rem;"></i>
-
-            <h4 class="fw-bold mt-3">Confirmer la suppression</h4>
-
-            <p class="text-muted">
-                Voulez-vous vraiment supprimer
-                <strong>{{ object }}</strong> ?
+    <!-- ========== EN-TÊTE ========== -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 entete-suppression">
+        <div>
+            <h2 class="fw-bold mb-1 titre-page">
+                <i class="bi bi-trash-fill text-danger"></i> Confirmer la suppression
+            </h2>
+            <p class="text-muted mb-0">
+                Vérifiez les informations avant de confirmer.
             </p>
-
-            <p class="text-danger small">
-                Cette action est irréversible.
-            </p>
-
-            <form method="POST">
-                {% csrf_token %}
-
-                <button type="submit" class="btn btn-danger">
-                    <i class="bi bi-trash me-1"></i> Confirmer
-                </button>
-
-                {% if object.telephone or object.nom %}
-                    {% if object.adresse != None %}
-                        <a href="{% url 'liste_fournisseurs' %}" class="btn btn-light">
-                            Annuler
-                        </a>
-                    {% else %}
-                        <a href="{% url 'liste_clients' %}" class="btn btn-light">
-                            Annuler
-                        </a>
-                    {% endif %}
-                {% endif %}
-            </form>
-
         </div>
     </div>
 
+    <!-- ========== CARTE DE CONFIRMATION ========== -->
+    <div class="confirm-card">
+        <div class="confirm-icon">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span class="confirm-pulse"></span>
+        </div>
+
+        <h4 class="confirm-titre">Supprimer définitivement</h4>
+
+        <p class="confirm-message">
+            Voulez-vous vraiment supprimer
+            <strong class="highlight-cible">{{ object }}</strong> ?
+        </p>
+
+        <!-- Détails (client) -->
+        {% if object.telephone %}
+        <div class="confirm-details">
+            <div class="detail-item">
+                <span class="detail-label"><i class="bi bi-telephone"></i> Téléphone</span>
+                <span class="detail-value">{{ object.telephone }}</span>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Avertissement -->
+        <div class="confirm-warning">
+            <i class="bi bi-exclamation-octagon-fill"></i>
+            <div>
+                <strong>Cette action est irréversible.</strong>
+                <div class="small">Toutes les données liées seront définitivement supprimées.</div>
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <form method="POST" class="confirm-actions">
+            {% csrf_token %}
+            <a href="{% url 'liste_clients' %}" class="btn-confirm-annuler">
+                <i class="bi bi-arrow-left"></i> Annuler
+            </a>
+            <button type="submit" class="btn-confirm-supprimer" id="btn-confirm-supprimer">
+                <i class="bi bi-trash-fill"></i>
+                <span>Confirmer la suppression</span>
+            </button>
+        </form>
+    </div>
+
 </div>
+
+<script>
+  (function () {
+    'use strict';
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('apparait');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.entete-suppression, .confirm-card').forEach((el) => {
+      el.classList.add('a-animer');
+      observer.observe(el);
+    });
+
+    const btn = document.getElementById('btn-confirm-supprimer');
+    const form = document.querySelector('.confirm-actions');
+
+    form.addEventListener('submit', function () {
+      btn.classList.add('chargement');
+      btn.disabled = true;
+      btn.querySelector('span').textContent = 'Suppression…';
+    });
+
+  })();
+</script>
+
+<style>
+  .suppression-page {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --bordure     : #e2e9ec;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --transition  : .3s cubic-bezier(.4,0,.2,1);
+  }
+
+  .entete-suppression .titre-page {
+    color: var(--vert-fonce);
+    display: flex; align-items: center; gap: .5rem;
+  }
+
+  .confirm-card {
+    max-width: 560px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 20px;
+    border: 1px solid var(--bordure);
+    box-shadow: 0 10px 40px rgba(0,0,0,.1);
+    padding: 2.4rem 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .confirm-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #dc3545, #e57373);
+  }
+
+  .confirm-icon {
+    position: relative;
+    width: 88px; height: 88px;
+    margin: 0 auto 1.4rem;
+    display: grid; place-items: center;
+    background: rgba(220,53,69,.1);
+    color: #dc3545;
+    border-radius: 50%;
+    font-size: 2.5rem;
+    animation: pulseIcon 2s ease-in-out infinite;
+  }
+  @keyframes pulseIcon {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220,53,69,.4); }
+    50%      { transform: scale(1.05); box-shadow: 0 0 0 14px rgba(220,53,69,0); }
+  }
+  .confirm-pulse {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 2px solid rgba(220,53,69,.3);
+    animation: pulseRing 2s ease-out infinite;
+  }
+  @keyframes pulseRing {
+    0%   { transform: scale(.9); opacity: 1; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  .confirm-titre {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--texte);
+    margin: 0 0 .9rem;
+  }
+
+  .confirm-message {
+    font-size: .95rem;
+    color: var(--texte-doux);
+    line-height: 1.6;
+    margin-bottom: 1.4rem;
+  }
+  .highlight-cible {
+    color: #dc3545;
+    background: rgba(220,53,69,.08);
+    padding: .15rem .65rem;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+
+  .confirm-details {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    background: #fafcfb;
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    padding: .9rem 1.1rem;
+    margin-bottom: 1.4rem;
+    text-align: left;
+  }
+  .detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .35rem 0;
+    font-size: .87rem;
+  }
+  .detail-item:not(:last-child) {
+    border-bottom: 1px dashed #eef2f4;
+  }
+  .detail-label {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    color: var(--texte-doux);
+    font-weight: 500;
+  }
+  .detail-label i { color: var(--vert-pharma); font-size: .9rem; }
+  .detail-value { font-weight: 700; color: var(--texte); }
+
+  .confirm-warning {
+    display: flex;
+    align-items: flex-start;
+    gap: .7rem;
+    padding: .9rem 1.1rem;
+    background: rgba(220,53,69,.07);
+    border: 1px solid rgba(220,53,69,.2);
+    border-radius: 12px;
+    text-align: left;
+    font-size: .85rem;
+    color: #a52a2a;
+    margin-bottom: 1.6rem;
+  }
+  .confirm-warning i {
+    color: #dc3545;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    margin-top: .05rem;
+  }
+  .confirm-warning strong { display: block; margin-bottom: .15rem; }
+  .confirm-warning .small { color: #b85454; font-size: .8rem; }
+
+  .confirm-actions {
+    display: flex;
+    gap: .8rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .btn-confirm-annuler {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .78rem 1.5rem;
+    background: #fff;
+    border: 1.5px solid var(--bordure);
+    border-radius: 11px;
+    color: var(--texte-doux);
+    font-weight: 600;
+    font-size: .9rem;
+    text-decoration: none;
+    transition: background var(--transition), color var(--transition),
+                border-color var(--transition), transform var(--transition);
+  }
+  .btn-confirm-annuler:hover {
+    background: #f8fafb;
+    border-color: #c8d8d2;
+    color: var(--texte);
+    transform: translateY(-1px);
+  }
+
+  .btn-confirm-supprimer {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .78rem 1.6rem;
+    background: linear-gradient(135deg, #dc3545, #e57373);
+    border: none;
+    border-radius: 11px;
+    color: #fff;
+    font-weight: 600;
+    font-size: .9rem;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 6px 18px -6px rgba(220,53,69,.55);
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .btn-confirm-supprimer:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(220,53,69,.7);
+  }
+  .btn-confirm-supprimer:disabled {
+    opacity: .75;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-confirm-supprimer.chargement::after {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    border: 2.4px solid rgba(255,255,255,.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    right: 1rem;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .a-animer { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.3,1); }
+  .a-animer.apparait { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 575.98px) {
+    .confirm-card { padding: 1.8rem 1.2rem; }
+    .confirm-icon { width: 72px; height: 72px; font-size: 2rem; }
+    .confirm-titre { font-size: 1.15rem; }
+    .confirm-actions { flex-direction: column-reverse; }
+    .btn-confirm-annuler, .btn-confirm-supprimer { width: 100%; justify-content: center; }
+  }
+</style>
+
 {% endblock %}

@@ -22,39 +22,49 @@
     </div>
 
     <nav class="menu">
+      <!-- Section principale -->
       <a href="{% url 'dashboard' %}" class="menu-item {% if nom == 'dashboard' %}actif{% endif %}">
-        <i class="bi bi-house-door"></i><span>Accueil</span>
+        <span class="menu-icon"><i class="bi bi-house-door"></i></span>
+        <span class="menu-texte">Accueil</span>
       </a>
       <a href="{% url 'liste_produit' %}" class="menu-item {% if nom == 'liste_produit' %}actif{% endif %}">
-        <i class="bi bi-box-seam"></i><span>Produits</span>
+        <span class="menu-icon"><i class="bi bi-box-seam"></i></span>
+        <span class="menu-texte">Produits</span>
       </a>
 
+      <!-- Label GESTION -->
       <p class="menu-label">GESTION</p>
 
       <a href="#" class="menu-item">
-        <i class="bi bi-clipboard-data"></i><span>Stocks</span>
+        <span class="menu-icon"><i class="bi bi-clipboard-data"></i></span>
+        <span class="menu-texte">Stocks</span>
       </a>
-      <a href="{% url 'liste_lots' %}" class="menu-item">
-          <i class="bi bi-box-seam"></i>
-          <span>Gestion des lots</span>
+      <a href="{% url 'liste_lots' %}" class="menu-item {% if nom == 'liste_lots' %}actif{% endif %}">
+        <span class="menu-icon"><i class="bi bi-layers"></i></span>
+        <span class="menu-texte">Gestion des lots</span>
       </a>
-      <a href="{% url 'alertes' %}" class="menu-item">
-        <i class="bi bi-bell"></i><span>Alertes</span>
+      <a href="{% url 'alertes' %}" class="menu-item {% if nom == 'alertes' %}actif{% endif %}">
+        <span class="menu-icon"><i class="bi bi-bell"></i></span>
+        <span class="menu-texte">Alertes</span>
       </a>
       <a href="#" class="menu-item">
-        <i class="bi bi-graph-up-arrow"></i><span>Ventes</span>
+        <span class="menu-icon"><i class="bi bi-graph-up-arrow"></i></span>
+        <span class="menu-texte">Ventes</span>
       </a>
-      <a href="{% url 'liste_fournisseurs' %}" class="menu-item">
-        <i class="bi bi-truck"></i><span>Fournisseurs</span>
+      <a href="{% url 'liste_fournisseurs' %}" class="menu-item {% if nom == 'liste_fournisseurs' %}actif{% endif %}">
+        <span class="menu-icon"><i class="bi bi-truck"></i></span>
+        <span class="menu-texte">Fournisseurs</span>
       </a>
-      <a href="{% url 'liste_clients' %}" class="menu-item">
-        <i class="bi bi-people"></i><span>Clients</span>
+      <a href="{% url 'liste_clients' %}" class="menu-item {% if nom == 'liste_clients' %}actif{% endif %}">
+        <span class="menu-icon"><i class="bi bi-people"></i></span>
+        <span class="menu-texte">Clients</span>
       </a>
 
       {% if user.is_superuser %}
         <p class="menu-label">ADMINISTRATION</p>
         <a href="{% url 'utilisateurs_liste' %}" class="menu-item {% if nom == 'utilisateurs_liste' or nom == 'utilisateur_creer' or nom == 'utilisateur_modifier' or nom == 'utilisateur_motdepasse' %}actif{% endif %}">
-          <i class="bi bi-person-gear"></i><span>Utilisateurs</span>
+          <span class="menu-icon"><i class="bi bi-person-gear"></i></span>
+          <span class="menu-texte">Utilisateurs</span>
         </a>
       {% endif %}
     </nav>
@@ -68,12 +78,14 @@
         </div>
       </div>
       <a class="profil-lien" href="{% url 'mot_de_passe' %}">
-        <i class="bi bi-key"></i><span>Mon mot de passe</span>
+        <span class="profil-icon"><i class="bi bi-key"></i></span>
+        <span class="profil-texte">Mon mot de passe</span>
       </a>
       <form method="post" action="{% url 'deconnection' %}">
         {% csrf_token %}
         <button type="submit" class="profil-lien">
-          <i class="bi bi-box-arrow-right"></i><span>Déconnexion</span>
+          <span class="profil-icon"><i class="bi bi-box-arrow-right"></i></span>
+          <span class="profil-texte">Déconnexion</span>
         </button>
       </form>
     </div>
@@ -120,7 +132,6 @@
     const burger = document.getElementById('burger');
     const voile  = document.getElementById('voile');
 
-    // --- Menu hamburger ---
     function toggleMenu() {
       app.classList.toggle('menu-ouvert');
       document.body.classList.toggle('menu-actif', app.classList.contains('menu-ouvert'));
@@ -133,12 +144,10 @@
     if (burger) burger.addEventListener('click', toggleMenu);
     if (voile)  voile.addEventListener('click', closeMenu);
 
-    // Fermer avec Échap
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closeMenu();
     });
 
-    // --- Animation d'apparition des cartes / éléments ---
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
@@ -153,7 +162,6 @@
       observer.observe(el);
     });
 
-    // --- Animation hover sur les lignes de tableau ---
     document.querySelectorAll('table tbody tr').forEach((tr) => {
       tr.addEventListener('mouseenter', () => tr.classList.add('survol'));
       tr.addEventListener('mouseleave', () => tr.classList.remove('survol'));
@@ -162,16 +170,15 @@
   })();
 </script>
 
-<!-- ========== STYLE INTÉGRÉ (à déplacer dans app.css de préférence) ========== -->
+<!-- ========== STYLE INTÉGRÉ ========== -->
 <style>
   /* ---------- VARIABLES ---------- */
   :root {
-    /* Vert vif et lumineux, cohérent avec la page de connexion */
     --vert-pharma : #1a7f5a;
     --vert-fonce  : #0e5c3f;
     --vert-clair  : #e6f7f0;
     --vert-hover  : #2aa876;
-    --vert-eclat  : #34c98a;   /* nouveau vert éclatant pour les accents */
+    --vert-eclat  : #34c98a;
     --gris-fond   : #f4f7f9;
     --blanc       : #ffffff;
     --texte       : #1e2a32;
@@ -180,6 +187,8 @@
     --ombre       : 0 4px 20px rgba(0,0,0,.06);
     --transition  : .28s cubic-bezier(.4,0,.2,1);
     --sidebar-w   : 260px;
+    --icon-size   : 20px;    /* taille icône unifiée */
+    --icon-offset : 20px;    /* padding gauche icône */
   }
 
   /* ---------- RESET ---------- */
@@ -195,10 +204,7 @@
   a { text-decoration: none; }
 
   /* ---------- LAYOUT ---------- */
-  .app {
-    display: flex;
-    min-height: 100vh;
-  }
+  .app { display: flex; min-height: 100vh; }
   .main-wrapper {
     flex: 1;
     min-width: 0;
@@ -207,18 +213,18 @@
     transition: margin-left var(--transition);
   }
 
-  /* ---------- SIDEBAR (vert vif et lumineux) ---------- */
+  /* ---------- SIDEBAR ---------- */
   .sidebar {
     width: var(--sidebar-w);
+    height: 100vh;               /* hauteur fixe = viewport */
     background: linear-gradient(160deg, #1a7f5a 0%, #2aa876 60%, #34c98a 100%);
     color: #f0fff8;
     display: flex;
     flex-direction: column;
     position: fixed;
-    top: 0; left: 0; bottom: 0;
+    top: 0; left: 0;
     z-index: 1040;
-    transform: translateX(0);
-    transition: transform var(--transition), box-shadow var(--transition);
+    overflow: hidden;            /* pas de scroll global */
     box-shadow: 4px 0 28px rgba(26,127,90,.22);
   }
 
@@ -226,11 +232,12 @@
     display: flex;
     align-items: center;
     gap: .7rem;
-    padding: 1.4rem 1.3rem;
+    padding: 1.3rem 1.3rem;
     border-bottom: 1px solid rgba(255,255,255,.15);
     font-weight: 700;
-    font-size: 1.08rem;
+    font-size: 1.05rem;
     color: #fff;
+    flex-shrink: 0;
   }
   .marque .logo {
     width: 40px; height: 40px;
@@ -239,8 +246,8 @@
     border-radius: 12px;
     font-size: 1.2rem;
     color: #fff;
-    transition: background var(--transition), transform var(--transition);
     box-shadow: 0 4px 14px rgba(0,0,0,.12);
+    transition: background var(--transition), transform var(--transition);
   }
   .marque:hover .logo {
     background: #fff;
@@ -248,56 +255,95 @@
     transform: rotate(-8deg) scale(1.06);
   }
 
+  /* ---------- MENU ---------- */
   .menu {
     flex: 1;
-    padding: 1rem .8rem;
+    display: flex;
+    flex-direction: column;
+    padding: .6rem .7rem;
     overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;           /* Firefox */
   }
-  .menu-label {
-    font-size: .68rem;
-    letter-spacing: .12em;
-    color: rgba(255,255,255,.65);
-    padding: 1.2rem .8rem .4rem;
-    margin: 0;
-    font-weight: 700;
-  }
+  .menu::-webkit-scrollbar { display: none; }  /* Chrome / Edge */
 
-  .menu-item {
+  /* ---------- LABELS DE SECTION ---------- */
+  .menu-label {
     display: flex;
     align-items: center;
-    gap: .8rem;
-    padding: .72rem 1rem;
-    margin: .15rem 0;
+    font-size: .64rem;
+    letter-spacing: .14em;
+    color: rgba(255,255,255,.55);
+    padding: .9rem var(--icon-offset) .35rem;
+    margin: 0;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .menu-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    margin-left: .6rem;
+    background: rgba(255,255,255,.14);
+    border-radius: 2px;
+  }
+
+  /* ---------- MENU ITEM (alignement pro) ---------- */
+  .menu-item {
+    display: grid;
+    grid-template-columns: var(--icon-size) 1fr;  /* icône fixe + texte */
+    align-items: center;
+    column-gap: .9rem;
+    padding: .62rem var(--icon-offset);
+    margin: .1rem 0;
     border-radius: 10px;
     color: #eafbf4;
-    font-size: .92rem;
+    font-size: .9rem;
     font-weight: 500;
     position: relative;
+    flex-shrink: 0;
     transition: background var(--transition), color var(--transition), transform var(--transition);
   }
-  .menu-item i {
-    font-size: 1.12rem;
+
+  .menu-icon {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.08rem;
+    line-height: 1;
+    flex-shrink: 0;
     transition: transform var(--transition);
   }
+
+  .menu-texte {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.2;
+  }
+
   .menu-item:hover {
     background: rgba(255,255,255,.16);
     color: #fff;
-    transform: translateX(4px);
+    transform: translateX(3px);
   }
-  .menu-item:hover i { transform: scale(1.15); }
+  .menu-item:hover .menu-icon { transform: scale(1.12); }
+
   .menu-item.actif {
     background: #ffffff;
     color: var(--vert-pharma);
     box-shadow: 0 8px 22px rgba(0,0,0,.14);
     font-weight: 700;
   }
-  .menu-item.actif i { color: var(--vert-pharma); }
+  .menu-item.actif .menu-icon { color: var(--vert-pharma); }
   .menu-item.actif::before {
     content: '';
     position: absolute;
-    left: -8px; top: 50%;
+    left: -6px; top: 50%;
     transform: translateY(-50%);
-    width: 4px; height: 60%;
+    width: 4px; height: 55%;
     background: #fff;
     border-radius: 4px;
     box-shadow: 0 0 8px rgba(255,255,255,.8);
@@ -305,44 +351,64 @@
 
   /* ---------- PROFIL ---------- */
   .profil {
+    flex-shrink: 0;
     border-top: 1px solid rgba(255,255,255,.18);
-    padding: 1rem;
+    padding: .8rem .7rem .9rem;
   }
   .profil-info {
     display: flex;
     align-items: center;
-    gap: .75rem;
-    margin-bottom: .8rem;
+    gap: .7rem;
+    margin-bottom: .5rem;
+    padding: 0 .5rem;
   }
   .avatar {
-    width: 44px; height: 44px;
+    width: 40px; height: 40px;
     border-radius: 50%;
     background: #fff;
     color: var(--vert-pharma);
     display: grid; place-items: center;
     font-weight: 800;
-    font-size: 1.1rem;
+    font-size: 1rem;
     box-shadow: 0 0 0 3px rgba(255,255,255,.35);
+    flex-shrink: 0;
     transition: transform var(--transition);
   }
   .profil-info:hover .avatar { transform: scale(1.08) rotate(3deg); }
-  .profil-nom  { font-weight: 700; color: #fff; font-size: .9rem; }
-  .profil-role { font-size: .74rem; color: rgba(255,255,255,.85); }
+  .profil-nom  { font-weight: 700; color: #fff; font-size: .87rem; line-height: 1.15; }
+  .profil-role { font-size: .72rem; color: rgba(255,255,255,.85); }
 
   .profil-lien {
-    display: flex;
+    display: grid;
+    grid-template-columns: var(--icon-size) 1fr;
     align-items: center;
-    gap: .6rem;
+    column-gap: .9rem;
     width: 100%;
-    padding: .55rem .7rem;
+    padding: .5rem var(--icon-offset);
     border: none;
     background: none;
     color: #eafbf4;
-    font-size: .85rem;
+    font-size: .82rem;
+    font-weight: 500;
     border-radius: 8px;
     cursor: pointer;
     text-align: left;
     transition: background var(--transition), color var(--transition);
+  }
+  .profil-icon {
+    width: var(--icon-size);
+    height: var(--icon-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .profil-texte {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .profil-lien:hover { background: rgba(255,255,255,.16); color: #fff; }
 
@@ -452,10 +518,7 @@
     transform: translateY(18px);
     transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.3,1);
   }
-  .a-animer.apparait {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  .a-animer.apparait { opacity: 1; transform: translateY(0); }
 
   /* ---------- TABLES ---------- */
   table { width: 100%; border-collapse: collapse; }
@@ -535,7 +598,6 @@
     .main-wrapper { margin-left: var(--sidebar-w); }
   }
 
-  /* ---------- RÉDUCTION ANIMATIONS (accessibilité) ---------- */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: .01ms !important;
