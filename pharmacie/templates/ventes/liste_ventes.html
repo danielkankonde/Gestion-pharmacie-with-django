@@ -1,0 +1,560 @@
+{% extends 'base_app.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid ventes-page">
+
+    <!-- ========== EN-TÊTE ========== -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 entete-ventes">
+        <div>
+            <h2 class="fw-bold mb-1 titre-page">
+                <i class="bi bi-cart-check-fill text-success"></i> Historique des ventes
+            </h2>
+            <p class="text-muted mb-0">
+                Consultez toutes les ventes enregistrées.
+            </p>
+        </div>
+
+        <a href="{% url 'ajouter_vente' %}" class="btn-nouveau">
+            <i class="bi bi-plus-lg"></i>
+            <span>Enregistrer une vente</span>
+        </a>
+    </div>
+
+    <!-- ========== MINI STATISTIQUES ========== -->
+    <div class="row g-3 mb-4 stats-ventes">
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-vert">
+                    <i class="bi bi-receipt"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value">{{ ventes|length }}</div>
+                    <div class="mini-stat-label">Ventes {% if is_paginated %}(page){% endif %}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-bleu">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value" id="stat-avec-client">—</div>
+                    <div class="mini-stat-label">Avec client</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-orange">
+                    <i class="bi bi-cash-coin"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value" id="stat-total">—</div>
+                    <div class="mini-stat-label">Total page (CDF)</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-violet">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value" id="stat-articles">—</div>
+                    <div class="mini-stat-label">Articles vendus</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== RECHERCHE ========== -->
+    <div class="barre-recherche mb-4">
+        <div class="recherche-wrap">
+            <i class="bi bi-search"></i>
+            <input type="text" id="recherche-vente" placeholder="Rechercher par facture, client, vendeur…" autocomplete="off">
+            <button type="button" id="btn-effacer-vente" class="btn-effacer" title="Effacer">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========== TABLEAU ========== -->
+    <div class="data-card">
+        <div class="data-card-header">
+            <div>
+                <h5 class="data-card-titre">
+                    <i class="bi bi-list-ul text-success"></i> Liste des ventes
+                </h5>
+                <small class="data-card-sub">
+                    <span id="compteur-ventes">{{ ventes|length }}</span> vente(s) affichée(s)
+                    {% if is_paginated %}sur {{ page_obj.paginator.count }} au total{% endif %}
+                </small>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="table-ventes">
+                <thead>
+                    <tr>
+                        <th class="px-3">Facture</th>
+                        <th>Date</th>
+                        <th>Client</th>
+                        <th>Vendeur</th>
+                        <th>Articles</th>
+                        <th>Total</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-ventes">
+                    {% for vente in ventes %}
+                    <tr class="ligne-vente"
+                        data-recherche="FAC-{{ vente.pk|stringformat:'06d' }} {{ vente.client.nom|default:'anonyme'|lower }} {{ vente.vendeur.username|lower }}"
+                        data-total="{{ vente.total }}"
+                        data-articles="{{ vente.lignes.count }}"
+                        data-avec-client="{% if vente.client %}1{% else %}0{% endif %}">
+                        <td class="px-3">
+                            <span class="facture-badge">
+                                <i class="bi bi-receipt"></i>
+                                FAC-{{ vente.pk|stringformat:"06d" }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="date-vente">
+                                <span class="date-jour">{{ vente.date|date:"d/m/Y" }}</span>
+                                <small class="date-heure">{{ vente.date|date:"H:i" }}</small>
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if vente.client %}
+                                <div class="client-cell">
+                                    <div class="client-avatar">{{ vente.client.nom|first|upper }}</div>
+                                    <div>
+                                        <div class="client-nom">{{ vente.client.nom }}</div>
+                                    </div>
+                                </div>
+                            {% else %}
+                                <span class="client-anonyme">
+                                    <i class="bi bi-person-dash"></i> Client anonyme
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <span class="vendeur-tag">
+                                <i class="bi bi-person-circle"></i>
+                                {{ vente.vendeur.username }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="articles-badge">
+                                <i class="bi bi-box-seam"></i>
+                                {{ vente.lignes.count }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="total-vente">{{ vente.total|floatformat:2 }}</span>
+                            <small class="total-devise">CDF</small>
+                        </td>
+
+                        <td class="text-end pe-3">
+                            <div class="actions-cell">
+                                <a href="{% url 'detail_vente' vente.pk %}" class="btn-action btn-action-voir" title="Voir la facture">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'detail_vente' vente.pk %}" class="btn-action btn-action-print" title="Imprimer" target="_blank">
+                                    <i class="bi bi-printer"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <div class="etat-vide">
+                                <div class="etat-vide-icon">
+                                    <i class="bi bi-receipt"></i>
+                                </div>
+                                <h5>Aucune vente enregistrée</h5>
+                                <p class="mb-3">Commencez par enregistrer votre première vente.</p>
+                                <a href="{% url 'ajouter_vente' %}" class="btn-nouveau">
+                                    <i class="bi bi-plus-lg"></i> Enregistrer une vente
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="aucun-resultat" id="aucun-resultat-vente" style="display:none">
+                <i class="bi bi-search"></i>
+                <p class="mb-0">Aucune vente ne correspond à votre recherche.</p>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <div class="pagination-wrap">
+            <div class="pagination-info">
+                Page <strong>{{ page_obj.number }}</strong> sur <strong>{{ page_obj.paginator.num_pages }}</strong>
+            </div>
+            <nav>
+                <ul class="pagination-custom">
+                    {% if page_obj.has_previous %}
+                    <li>
+                        <a class="page-btn" href="?page={{ page_obj.previous_page_number }}">
+                            <i class="bi bi-chevron-left"></i> Précédent
+                        </a>
+                    </li>
+                    {% else %}
+                    <li><span class="page-btn disabled"><i class="bi bi-chevron-left"></i> Précédent</span></li>
+                    {% endif %}
+
+                    <li><span class="page-active">{{ page_obj.number }}</span></li>
+
+                    {% if page_obj.has_next %}
+                    <li>
+                        <a class="page-btn" href="?page={{ page_obj.next_page_number }}">
+                            Suivant <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li><span class="page-btn disabled">Suivant <i class="bi bi-chevron-right"></i></span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('apparait');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.entete-ventes, .mini-stat, .barre-recherche, .data-card').forEach((el) => {
+      el.classList.add('a-animer');
+      observer.observe(el);
+    });
+
+    // Stats dynamiques
+    const lignes = document.querySelectorAll('.ligne-vente');
+    let avecClient = 0, totalMontant = 0, totalArticles = 0;
+
+    lignes.forEach((ligne) => {
+      if (ligne.dataset.avecClient === '1') avecClient++;
+      totalMontant += parseFloat(ligne.dataset.total) || 0;
+      totalArticles += parseInt(ligne.dataset.articles, 10) || 0;
+    });
+
+    function animerCompteur(el, cible, decimales = 0) {
+      let actuel = 0;
+      const duree = 700;
+      const debut = performance.now();
+      const step = (now) => {
+        const progression = Math.min((now - debut) / duree, 1);
+        const easeOut = 1 - Math.pow(1 - progression, 3);
+        const val = cible * easeOut;
+        el.textContent = decimales
+          ? val.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          : Math.round(val).toLocaleString('fr-FR');
+        if (progression < 1) requestAnimationFrame(step);
+        else el.textContent = decimales
+          ? cible.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+          : cible.toLocaleString('fr-FR');
+      };
+      requestAnimationFrame(step);
+    }
+    animerCompteur(document.getElementById('stat-avec-client'), avecClient);
+    animerCompteur(document.getElementById('stat-total'), totalMontant, 2);
+    animerCompteur(document.getElementById('stat-articles'), totalArticles);
+
+    // Recherche
+    const input = document.getElementById('recherche-vente');
+    const btnEffacer = document.getElementById('btn-effacer-vente');
+    const compteur = document.getElementById('compteur-ventes');
+    const aucun = document.getElementById('aucun-resultat-vente');
+
+    input.addEventListener('input', function () {
+      const q = this.value.trim().toLowerCase();
+      btnEffacer.style.display = q ? 'flex' : 'none';
+      let visibles = 0;
+
+      lignes.forEach((ligne) => {
+        const match = !q || ligne.dataset.recherche.includes(q);
+        ligne.style.display = match ? '' : 'none';
+        if (match) visibles++;
+      });
+
+      compteur.textContent = visibles;
+      aucun.style.display = visibles === 0 && lignes.length > 0 ? 'block' : 'none';
+    });
+
+    btnEffacer.addEventListener('click', function () {
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      input.focus();
+    });
+
+    lignes.forEach((tr) => {
+      tr.addEventListener('mouseenter', () => tr.classList.add('survol'));
+      tr.addEventListener('mouseleave', () => tr.classList.remove('survol'));
+    });
+
+  })();
+</script>
+
+<style>
+  .ventes-page {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --bordure     : #e2e9ec;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --ombre       : 0 4px 20px rgba(0,0,0,.06);
+    --transition  : .3s cubic-bezier(.4,0,.2,1);
+  }
+
+  .entete-ventes .titre-page {
+    color: var(--vert-fonce);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .btn-nouveau {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .7rem 1.4rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff; border: none; border-radius: 11px;
+    font-weight: 600; font-size: .9rem; text-decoration: none;
+    box-shadow: 0 6px 18px -6px rgba(26,127,90,.55);
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .btn-nouveau:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(42,168,118,.65);
+    color: #fff;
+  }
+
+  .mini-stat {
+    display: flex; align-items: center; gap: .9rem;
+    background: #fff; border: 1px solid var(--bordure);
+    border-radius: 14px; padding: 1rem 1.15rem;
+    box-shadow: var(--ombre); height: 100%;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .mini-stat:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(26,127,90,.12); }
+  .mini-stat-icon {
+    width: 44px; height: 44px; display: grid; place-items: center;
+    border-radius: 12px; font-size: 1.25rem; flex-shrink: 0;
+    transition: transform var(--transition);
+  }
+  .mini-stat:hover .mini-stat-icon { transform: scale(1.1) rotate(-4deg); }
+  .icone-vert   { background: rgba(26,127,90,.1);  color: var(--vert-pharma); }
+  .icone-bleu   { background: rgba(13,110,253,.1); color: #0d6efd; }
+  .icone-orange { background: rgba(253,126,20,.12);color: #fd7e14; }
+  .icone-violet { background: rgba(111,66,193,.1); color: #6f42c1; }
+  .mini-stat-value { font-size: 1.3rem; font-weight: 800; color: var(--texte); line-height: 1.1; }
+  .mini-stat-label { font-size: .76rem; color: var(--texte-doux); font-weight: 500; }
+
+  .recherche-wrap { position: relative; max-width: 480px; }
+  .recherche-wrap > i {
+    position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
+    color: var(--texte-doux); pointer-events: none;
+  }
+  .recherche-wrap input {
+    width: 100%; padding: .8rem 2.8rem .8rem 2.7rem;
+    border: 1.6px solid var(--bordure); border-radius: 11px;
+    font-size: .9rem; background: #fff; outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+  .recherche-wrap input:focus {
+    border-color: var(--vert-pharma);
+    box-shadow: 0 0 0 4px rgba(26,127,90,.12);
+  }
+  .btn-effacer {
+    position: absolute; right: .55rem; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px; display: none;
+    align-items: center; justify-content: center;
+    border: none; background: #f0f3f5; color: var(--texte-doux);
+    border-radius: 50%; cursor: pointer;
+    transition: background var(--transition), color var(--transition);
+  }
+  .btn-effacer:hover { background: #fdecec; color: #dc3545; }
+
+  .data-card {
+    background: #fff; border-radius: 16px; border: 1px solid var(--bordure);
+    box-shadow: var(--ombre); overflow: hidden;
+    transition: box-shadow var(--transition);
+  }
+  .data-card:hover { box-shadow: 0 10px 28px rgba(0,0,0,.08); }
+  .data-card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 1.15rem 1.4rem; border-bottom: 1px solid var(--bordure);
+    background: linear-gradient(180deg, #fbfdfc, #fff);
+  }
+  .data-card-titre {
+    font-size: 1rem; font-weight: 700; margin: 0 0 .2rem;
+    color: var(--vert-fonce); display: flex; align-items: center; gap: .5rem;
+  }
+  .data-card-sub { font-size: .78rem; color: #8a9aa3; }
+
+  #table-ventes thead th {
+    background: #f8fafb; color: #4a5b64; font-weight: 600;
+    font-size: .74rem; text-transform: uppercase; letter-spacing: .05em;
+    padding: .8rem 1rem; text-align: left; border-bottom: 1px solid var(--bordure);
+  }
+  #table-ventes tbody td {
+    padding: .85rem 1rem; font-size: .88rem;
+    border-bottom: 1px solid #f1f4f6; color: var(--texte);
+    vertical-align: middle; transition: background var(--transition);
+  }
+  #table-ventes tbody tr { transition: background var(--transition); }
+  #table-ventes tbody tr:hover td { background: #f4fbf8; }
+  #table-ventes tbody tr:last-child td { border-bottom: none; }
+
+  .facture-badge {
+    display: inline-flex; align-items: center; gap: .35rem;
+    background: var(--vert-clair); color: var(--vert-fonce);
+    font-family: 'Courier New', monospace;
+    font-size: .82rem; font-weight: 700;
+    padding: .32rem .7rem; border-radius: 8px;
+  }
+  .facture-badge i { font-size: .78rem; }
+
+  .date-vente { display: inline-flex; flex-direction: column; line-height: 1.25; }
+  .date-jour { font-size: .84rem; font-weight: 600; color: var(--texte); }
+  .date-heure { font-size: .72rem; color: var(--texte-doux); margin-top: .1rem; }
+
+  .client-cell { display: flex; align-items: center; gap: .6rem; }
+  .client-avatar {
+    width: 34px; height: 34px; display: grid; place-items: center;
+    border-radius: 50%; font-weight: 800; font-size: .8rem;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, var(--vert-clair), #d4efe5);
+    color: var(--vert-fonce);
+  }
+  .client-nom { font-weight: 600; font-size: .88rem; }
+  .client-anonyme {
+    display: inline-flex; align-items: center; gap: .35rem;
+    color: var(--texte-doux); font-size: .82rem; font-style: italic;
+  }
+  .client-anonyme i { font-size: .85rem; }
+
+  .vendeur-tag {
+    display: inline-flex; align-items: center; gap: .35rem;
+    font-size: .82rem; color: #4a5b64;
+  }
+  .vendeur-tag i { color: var(--vert-pharma); }
+
+  .articles-badge {
+    display: inline-flex; align-items: center; gap: .3rem;
+    background: rgba(13,110,253,.08); color: #0d6efd;
+    font-size: .8rem; font-weight: 700;
+    padding: .28rem .65rem; border-radius: 8px;
+  }
+
+  .total-vente { font-weight: 800; color: var(--vert-fonce); font-size: .95rem; }
+  .total-devise { font-size: .72rem; color: var(--texte-doux); margin-left: .2rem; }
+
+  .actions-cell { display: inline-flex; gap: .4rem; }
+  .btn-action {
+    width: 34px; height: 34px; display: grid; place-items: center;
+    border-radius: 9px; font-size: .92rem; text-decoration: none;
+    transition: background var(--transition), color var(--transition), transform var(--transition);
+  }
+  .btn-action-voir { background: rgba(26,127,90,.08); color: var(--vert-pharma); }
+  .btn-action-voir:hover {
+    background: var(--vert-pharma); color: #fff;
+    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(26,127,90,.35);
+  }
+  .btn-action-print { background: rgba(13,110,253,.08); color: #0d6efd; }
+  .btn-action-print:hover {
+    background: #0d6efd; color: #fff;
+    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(13,110,253,.35);
+  }
+
+  .etat-vide { padding: 1rem; }
+  .etat-vide-icon {
+    width: 72px; height: 72px; margin: 0 auto 1rem;
+    display: grid; place-items: center;
+    background: var(--vert-clair); color: var(--vert-pharma);
+    border-radius: 50%; font-size: 2rem;
+  }
+  .etat-vide h5 { font-weight: 700; color: var(--texte); }
+  .etat-vide p { color: var(--texte-doux); }
+
+  .aucun-resultat {
+    padding: 3rem 1rem; text-align: center; color: var(--texte-doux);
+  }
+  .aucun-resultat i {
+    font-size: 2.2rem; color: #c8d8d2;
+    display: block; margin-bottom: .6rem;
+  }
+
+  .pagination-wrap {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 1rem 1.4rem; border-top: 1px solid var(--bordure);
+    background: linear-gradient(180deg, #fff, #fbfdfc);
+    flex-wrap: wrap; gap: .8rem;
+  }
+  .pagination-info { font-size: .82rem; color: var(--texte-doux); }
+  .pagination-info strong { color: var(--vert-fonce); }
+  .pagination-custom {
+    display: flex; align-items: center; gap: .4rem;
+    list-style: none; padding: 0; margin: 0;
+  }
+  .page-btn {
+    display: inline-flex; align-items: center; gap: .3rem;
+    padding: .5rem .9rem;
+    background: #fff; border: 1.5px solid var(--bordure);
+    color: var(--texte-doux); border-radius: 9px;
+    font-size: .82rem; font-weight: 600; text-decoration: none;
+    transition: background var(--transition), color var(--transition),
+                border-color var(--transition), transform var(--transition);
+  }
+  .page-btn:hover:not(.disabled) {
+    background: var(--vert-clair); border-color: var(--vert-pharma);
+    color: var(--vert-fonce); transform: translateY(-1px);
+  }
+  .page-btn.disabled { opacity: .5; cursor: not-allowed; }
+  .page-active {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 38px; height: 38px;
+    background: var(--vert-pharma); color: #fff;
+    border-radius: 9px; font-size: .85rem; font-weight: 700;
+    box-shadow: 0 4px 12px -2px rgba(26,127,90,.45);
+  }
+
+  .a-animer { opacity: 0; transform: translateY(18px); transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.3,1); }
+  .a-animer.apparait { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 767.98px) {
+    .mini-stat { padding: .85rem; gap: .7rem; }
+    .mini-stat-icon { width: 38px; height: 38px; font-size: 1.05rem; }
+    .mini-stat-value { font-size: 1.05rem; }
+    #table-ventes thead th { font-size: .68rem; padding: .6rem .7rem; }
+    #table-ventes tbody td { font-size: .82rem; padding: .65rem .7rem; }
+    .client-avatar { width: 30px; height: 30px; font-size: .74rem; }
+    .pagination-wrap { flex-direction: column; align-items: stretch; }
+    .pagination-custom { justify-content: center; }
+  }
+</style>
+
+{% endblock %}

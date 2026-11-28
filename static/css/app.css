@@ -251,4 +251,5 @@ small { color: var(--gris); }
   .burger { padding: 4px; border: 0; background: none; color: #fff; cursor: pointer; }
   .app { flex-direction: column; }
   .contenu { padding: 18px 16px; }
+  
 }

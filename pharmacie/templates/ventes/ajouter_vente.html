@@ -1,0 +1,491 @@
+{% extends 'base_app.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid formulaire-vente-page">
+
+    <!-- ========== EN-TÊTE ========== -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 entete-form">
+        <div>
+            <h2 class="fw-bold mb-1 titre-page">
+                <i class="bi bi-cart-plus-fill text-success"></i> Nouvelle vente
+            </h2>
+            <p class="text-muted mb-0">
+                Enregistrez une vente de médicaments.
+            </p>
+        </div>
+        <a href="{% url 'liste_ventes' %}" class="btn-retour">
+            <i class="bi bi-arrow-left"></i> Retour aux ventes
+        </a>
+    </div>
+
+    <form method="POST" id="form-vente" novalidate>
+        {% csrf_token %}
+
+        <!-- ========== CARTE CLIENT ========== -->
+        <div class="form-card mb-4">
+            <div class="form-card-header">
+                <div class="form-card-header-icon">
+                    <i class="bi bi-person-vcard"></i>
+                </div>
+                <div>
+                    <h5 class="form-card-titre">Informations de la vente</h5>
+                    <small class="form-card-sub">
+                        Sélectionnez un client (facultatif pour une vente anonyme).
+                    </small>
+                </div>
+            </div>
+            <div class="form-card-body">
+                <label class="form-label" for="{{ form.client.id_for_label }}">
+                    {{ form.client.label }}
+                    <span class="text-muted fw-normal">(facultatif)</span>
+                </label>
+                <div class="champ-form">{{ form.client }}</div>
+                {% for error in form.client.errors %}
+                    <div class="erreur-form">
+                        <i class="bi bi-exclamation-circle"></i> {{ error }}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ========== CARTE LIGNES ========== -->
+        <div class="form-card mb-4">
+            <div class="form-card-header">
+                <div class="form-card-header-icon">
+                    <i class="bi bi-capsule"></i>
+                </div>
+                <div style="flex:1">
+                    <h5 class="form-card-titre">Médicaments à vendre</h5>
+                    <small class="form-card-sub">
+                        Ajoutez les produits vendus avec leur quantité.
+                    </small>
+                </div>
+                <button type="button" class="btn-ajouter-ligne" id="ajouter-ligne">
+                    <i class="bi bi-plus-lg"></i> Ajouter un médicament
+                </button>
+            </div>
+
+            <div class="form-card-body">
+                {{ formset.management_form }}
+
+                {% if formset.non_form_errors %}
+                    <div class="alerte-form alerte-danger mb-3">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <div>{{ formset.non_form_errors }}</div>
+                    </div>
+                {% endif %}
+
+                <div id="lignes-vente">
+                    {% for ligne in formset %}
+                    <div class="ligne-vente">
+                        <div class="ligne-numero">{{ forloop.counter }}</div>
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-6">
+                                <label class="form-label">Médicament</label>
+                                <div class="champ-form">{{ ligne.produit }}</div>
+                                {% for error in ligne.produit.errors %}
+                                    <div class="erreur-form">
+                                        <i class="bi bi-exclamation-circle"></i> {{ error }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Quantité</label>
+                                <div class="champ-form">{{ ligne.quantite }}</div>
+                                {% for error in ligne.quantite.errors %}
+                                    <div class="erreur-form">
+                                        <i class="bi bi-exclamation-circle"></i> {{ error }}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <div class="col-md-3">
+                                <button type="button" class="btn-supprimer-ligne supprimer-ligne">
+                                    <i class="bi bi-trash"></i> Retirer
+                                </button>
+                                <div class="d-none">{{ ligne.DELETE }}</div>
+                            </div>
+                        </div>
+                        {% for hidden in ligne.hidden_fields %}{{ hidden }}{% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Compteur de lignes -->
+                <div class="compteur-lignes">
+                    <span>
+                        <i class="bi bi-list-check"></i>
+                        Nombre de lignes actives :
+                    </span>
+                    <strong id="nombre-lignes">1</strong>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ========== ACTIONS ========== -->
+        <div class="form-card">
+            <div class="form-card-body">
+                <div class="form-actions" style="border-top:none; padding-top:0; margin-top:0">
+                    <a href="{% url 'liste_ventes' %}" class="btn-annuler">
+                        <i class="bi bi-x-lg"></i> Annuler
+                    </a>
+                    <button type="submit" class="btn-enregistrer btn-grand" id="btn-submit">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>Enregistrer la vente</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<!-- Template pour nouvelle ligne -->
+<template id="ligne-vide">
+    <div class="ligne-vente">
+        <div class="ligne-numero">—</div>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label">Médicament</label>
+                <div class="champ-form">{{ formset.empty_form.produit }}</div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Quantité</label>
+                <div class="champ-form">{{ formset.empty_form.quantite }}</div>
+            </div>
+            <div class="col-md-3">
+                <button type="button" class="btn-supprimer-ligne supprimer-ligne">
+                    <i class="bi bi-trash"></i> Retirer
+                </button>
+                <div class="d-none">{{ formset.empty_form.DELETE }}</div>
+            </div>
+        </div>
+        {% for hidden in formset.empty_form.hidden_fields %}{{ hidden }}{% endfor %}
+    </div>
+</template>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    'use strict';
+
+    // ---------- Animations ----------
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('apparait');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.entete-form, .form-card, .alerte-form').forEach((el) => {
+      el.classList.add('a-animer');
+      observer.observe(el);
+    });
+
+    // ---------- Focus animé ----------
+    document.querySelectorAll('.champ-form input, .champ-form select, .champ-form textarea').forEach((champ) => {
+      champ.addEventListener('focus', () => champ.closest('.champ-form').classList.add('focus'));
+      champ.addEventListener('blur',  () => champ.closest('.champ-form').classList.remove('focus'));
+    });
+
+    // ---------- Gestion dynamique des lignes ----------
+    const conteneur = document.getElementById('lignes-vente');
+    const boutonAjouter = document.getElementById('ajouter-ligne');
+    const template = document.getElementById('ligne-vide');
+    const totalForms = document.getElementById('id_lignes-TOTAL_FORMS');
+    const nombreLignes = document.getElementById('nombre-lignes');
+
+    function actualiserNumeros() {
+      const lignes = conteneur.querySelectorAll('.ligne-vente');
+      let numero = 0;
+      lignes.forEach((ligne) => {
+        const suppression = ligne.querySelector('input[name$="-DELETE"]');
+        if (!suppression || !suppression.checked) {
+          numero++;
+          const badge = ligne.querySelector('.ligne-numero');
+          if (badge) badge.textContent = numero;
+        }
+      });
+      nombreLignes.textContent = numero;
+    }
+
+    boutonAjouter.addEventListener('click', function () {
+      const index = parseInt(totalForms.value, 10);
+      if (index >= 20) {
+        alert('Vous ne pouvez pas dépasser 20 lignes.');
+        return;
+      }
+      const html = template.innerHTML.replace(/__prefix__/g, index);
+      conteneur.insertAdjacentHTML('beforeend', html);
+      totalForms.value = index + 1;
+
+      // Focus sur le premier select de la nouvelle ligne
+      const derniereLigne = conteneur.querySelector('.ligne-vente:last-child');
+      const premierChamp = derniereLigne?.querySelector('select, input');
+      if (premierChamp) premierChamp.focus();
+
+      actualiserNumeros();
+    });
+
+    conteneur.addEventListener('click', function (event) {
+      const bouton = event.target.closest('.supprimer-ligne');
+      if (!bouton) return;
+
+      const ligne = bouton.closest('.ligne-vente');
+      const suppression = ligne.querySelector('input[name$="-DELETE"]');
+
+      if (suppression) {
+        suppression.checked = true;
+        ligne.classList.add('ligne-supprimee');
+        setTimeout(() => ligne.classList.add('d-none'), 250);
+      }
+      actualiserNumeros();
+    });
+
+    actualiserNumeros();
+
+    // ---------- Soumission ----------
+    const form = document.getElementById('form-vente');
+    const btn = document.getElementById('btn-submit');
+    form.addEventListener('submit', function () {
+      btn.classList.add('chargement');
+      btn.disabled = true;
+      btn.querySelector('span').textContent = 'Enregistrement…';
+    });
+
+});
+</script>
+
+<style>
+  .formulaire-vente-page {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --bordure     : #e2e9ec;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --transition  : .3s cubic-bezier(.4,0,.2,1);
+  }
+
+  .entete-form .titre-page {
+    color: var(--vert-fonce);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .btn-retour {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .55rem 1.1rem; background: #fff;
+    border: 1.5px solid var(--bordure); border-radius: 10px;
+    color: var(--texte); font-weight: 600; font-size: .87rem;
+    text-decoration: none;
+    transition: background var(--transition), transform var(--transition),
+                border-color var(--transition), color var(--transition);
+  }
+  .btn-retour:hover {
+    background: var(--vert-clair); border-color: var(--vert-pharma);
+    color: var(--vert-fonce); transform: translateX(-3px);
+  }
+
+  .form-card {
+    background: #fff; border-radius: 18px; border: 1px solid var(--bordure);
+    box-shadow: 0 6px 28px rgba(0,0,0,.07); overflow: hidden;
+  }
+  .form-card-header {
+    display: flex; align-items: center; gap: 1rem;
+    padding: 1.4rem 1.8rem;
+    background: linear-gradient(135deg, #f0faf6, #ffffff);
+    border-bottom: 1px solid var(--bordure);
+    flex-wrap: wrap;
+  }
+  .form-card-header-icon {
+    width: 48px; height: 48px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff; border-radius: 14px; font-size: 1.4rem;
+    box-shadow: 0 8px 20px -6px rgba(26,127,90,.5); flex-shrink: 0;
+  }
+  .form-card-titre { font-size: 1.05rem; font-weight: 700; color: var(--vert-fonce); margin: 0; }
+  .form-card-sub { font-size: .82rem; color: var(--texte-doux); }
+  .form-card-body { padding: 1.8rem; }
+
+  .form-label {
+    font-size: .85rem; font-weight: 600; color: #2a3a44;
+    margin-bottom: .45rem; display: block;
+  }
+  .champ-form { position: relative; transition: transform var(--transition); }
+  .champ-form.focus { transform: translateY(-1px); }
+  .champ-form input, .champ-form select, .champ-form textarea {
+    width: 100%; padding: .78rem 1rem;
+    border: 1.6px solid var(--bordure); border-radius: 11px;
+    font-size: .92rem; color: var(--texte); background: #fafcfb;
+    transition: border-color var(--transition), box-shadow var(--transition),
+                background var(--transition);
+    outline: none;
+  }
+  .champ-form input:focus, .champ-form select:focus, .champ-form textarea:focus {
+    border-color: var(--vert-pharma); background: #fff;
+    box-shadow: 0 0 0 4px rgba(26,127,90,.12);
+  }
+  .champ-form input:hover:not(:focus), .champ-form select:hover:not(:focus) {
+    border-color: #c8d8d2;
+  }
+
+  .erreur-form {
+    font-size: .8rem; color: #dc3545; font-weight: 500;
+    margin-top: .4rem; display: flex; align-items: center; gap: .35rem;
+    animation: fadeIn .3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .alerte-form {
+    display: flex; gap: .7rem; padding: .9rem 1.1rem;
+    border-radius: 12px; margin-bottom: 1rem; font-size: .88rem;
+    border-left: 4px solid; animation: slideIn .35s ease;
+  }
+  .alerte-form i { font-size: 1.1rem; flex-shrink: 0; margin-top: .1rem; }
+  .alerte-danger { background: #fdecec; color: #a52a2a; border-color: #dc3545; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
+
+  .btn-ajouter-ligne {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .55rem 1.1rem;
+    background: rgba(26,127,90,.08); color: var(--vert-pharma);
+    border: 1.5px dashed var(--vert-pharma); border-radius: 10px;
+    font-weight: 600; font-size: .85rem; cursor: pointer;
+    transition: background var(--transition), transform var(--transition);
+  }
+  .btn-ajouter-ligne:hover {
+    background: var(--vert-clair);
+    transform: translateY(-1px);
+  }
+
+  /* ---------- LIGNES DE VENTE ---------- */
+  #lignes-vente { display: flex; flex-direction: column; gap: .8rem; }
+
+  .ligne-vente {
+    position: relative;
+    background: #fafcfb;
+    border: 1.5px solid var(--bordure);
+    border-radius: 14px;
+    padding: 1.2rem 1.2rem 1rem 3.2rem;
+    animation: slideDown .35s ease;
+    transition: border-color var(--transition), box-shadow var(--transition),
+                opacity var(--transition), transform var(--transition);
+  }
+  .ligne-vente:hover {
+    border-color: #c8d8d2;
+    box-shadow: 0 4px 14px rgba(0,0,0,.04);
+  }
+  .ligne-vente.ligne-supprimee {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .ligne-numero {
+    position: absolute;
+    left: .8rem; top: 1rem;
+    width: 28px; height: 28px;
+    display: grid; place-items: center;
+    background: var(--vert-pharma); color: #fff;
+    border-radius: 8px; font-weight: 800; font-size: .8rem;
+    box-shadow: 0 4px 10px -2px rgba(26,127,90,.4);
+  }
+
+  .btn-supprimer-ligne {
+    display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+    width: 100%; padding: .78rem 1rem;
+    background: rgba(220,53,69,.06); color: #dc3545;
+    border: 1.5px solid rgba(220,53,69,.2); border-radius: 11px;
+    font-weight: 600; font-size: .85rem; cursor: pointer;
+    transition: background var(--transition), color var(--transition),
+                border-color var(--transition), transform var(--transition);
+  }
+  .btn-supprimer-ligne:hover {
+    background: #dc3545; color: #fff; border-color: #dc3545;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(220,53,69,.35);
+  }
+
+  /* ---------- COMPTEUR ---------- */
+  .compteur-lignes {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 1.2rem; padding: .9rem 1.2rem;
+    background: var(--vert-clair); border-radius: 12px;
+    font-size: .88rem; color: var(--vert-fonce);
+    border: 1px solid rgba(26,127,90,.15);
+  }
+  .compteur-lignes span {
+    display: inline-flex; align-items: center; gap: .4rem;
+    font-weight: 500;
+  }
+  .compteur-lignes strong {
+    font-size: 1.15rem; font-weight: 800;
+    background: var(--vert-pharma); color: #fff;
+    min-width: 34px; height: 34px;
+    display: grid; place-items: center;
+    border-radius: 8px; padding: 0 .6rem;
+    box-shadow: 0 4px 10px -2px rgba(26,127,90,.5);
+  }
+
+  /* ---------- ACTIONS ---------- */
+  .form-actions {
+    display: flex; justify-content: flex-end; gap: .8rem;
+    flex-wrap: wrap;
+  }
+  .btn-annuler {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .7rem 1.4rem; background: #fff;
+    border: 1.5px solid var(--bordure); border-radius: 10px;
+    color: var(--texte-doux); font-weight: 600; font-size: .88rem;
+    text-decoration: none;
+    transition: background var(--transition), color var(--transition), border-color var(--transition);
+  }
+  .btn-annuler:hover {
+    background: #f8fafb; border-color: #c8d8d2; color: var(--texte);
+  }
+  .btn-enregistrer {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .75rem 1.6rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    border: none; border-radius: 10px; color: #fff;
+    font-weight: 600; font-size: .9rem; cursor: pointer;
+    position: relative; overflow: hidden;
+    transition: transform var(--transition), box-shadow var(--transition);
+    box-shadow: 0 6px 18px -6px rgba(26,127,90,.55);
+  }
+  .btn-enregistrer.btn-grand {
+    padding: .95rem 2rem; font-size: .95rem;
+  }
+  .btn-enregistrer:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(26,127,90,.65);
+  }
+  .btn-enregistrer:disabled { opacity: .75; cursor: not-allowed; transform: none; }
+  .btn-enregistrer.chargement::after {
+    content: ''; position: absolute;
+    width: 16px; height: 16px;
+    border: 2.4px solid rgba(255,255,255,.4); border-top-color: #fff;
+    border-radius: 50%; right: 1rem;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .a-animer { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.3,1); }
+  .a-animer.apparait { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 767.98px) {
+    .form-card-body { padding: 1.2rem; }
+    .form-card-header { padding: 1rem 1.2rem; }
+    .ligne-vente { padding: 1rem 1rem .8rem 2.8rem; }
+    .ligne-numero { left: .5rem; top: .8rem; width: 24px; height: 24px; font-size: .72rem; }
+    .form-actions { justify-content: stretch; }
+    .btn-annuler, .btn-enregistrer { flex: 1; justify-content: center; }
+    .btn-ajouter-ligne { width: 100%; justify-content: center; }
+  }
+</style>
+
+{% endblock %}

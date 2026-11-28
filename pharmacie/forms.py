@@ -1,6 +1,7 @@
 from django import forms
 from django.forms import ModelForm
 from .models import *
+from django.forms import formset_factory
 
 
 class AjoutProduit(ModelForm):
@@ -102,28 +103,56 @@ class AjoutProduit(ModelForm):
         }
 
 # formulaire de vente
-
 class AjoutVente(forms.Form):
+
+    client = forms.ModelChoiceField(
+        queryset=Client.objects.all(),
+        required=False,
+        empty_label="Client anonyme",
+        label="Client",
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+
+class LigneVenteForm(forms.Form):
+
+    produit = forms.ModelChoiceField(
+        queryset=Produit.objects.none(),
+        label="Médicament",
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
 
     quantite = forms.IntegerField(
         min_value=1,
-        help_text="Veuillez entrer la quantité à vendre",
-        required=True,
+        label="Quantité",
         widget=forms.NumberInput(attrs={
-            'placeholder': 'Quantité à vendre',
-            'class': 'form-control'
+            'class': 'form-control',
+            'min': 1,
+            'placeholder': 'Quantité à vendre'
         })
     )
 
-    client = forms.CharField(
-        max_length=250,
-        required=False,
-        help_text="Nom du client (facultatif)",
-        widget=forms.TextInput(attrs={
-            'placeholder': 'Nom du client',
-            'class': 'form-control'
-        })
-    )
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['produit'].queryset = (
+            Produit.objects.filter(actif=True)
+            .order_by('name')
+        )
+
+VenteFormSet = formset_factory(
+    LigneVenteForm,
+    extra=1,
+    min_num=1,
+    validate_min=True,
+    max_num=20,
+    validate_max=True,
+    can_delete=True
+)
 
 class ClientForm(forms.ModelForm):
     class Meta:
@@ -252,3 +281,86 @@ class LotUpdateForm(forms.ModelForm):
                 'class': 'form-select'
             }),
         }
+
+
+from django import forms
+from .models import Lot
+
+
+class MouvementStockForm(forms.Form):
+
+    TYPES = [
+        ('ajustement', 'Ajustement de stock'),
+        ('perte', 'Perte / médicament périmé'),
+    ]
+
+    SENS = [
+        ('augmentation', 'Augmenter le stock'),
+        ('diminution', 'Diminuer le stock'),
+    ]
+
+    lot = forms.ModelChoiceField(
+        queryset=Lot.objects.none(),
+        label="Lot concerné",
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    type = forms.ChoiceField(
+        choices=TYPES,
+        label="Type d'opération",
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    sens = forms.ChoiceField(
+        choices=SENS,
+        label="Opération",
+        widget=forms.Select(attrs={
+            'class': 'form-select'
+        })
+    )
+
+    quantite = forms.IntegerField(
+        min_value=1,
+        label="Quantité",
+        widget=forms.NumberInput(attrs={
+            'class': 'form-control',
+            'min': 1,
+            'placeholder': 'Ex : 5'
+        })
+    )
+
+    reference = forms.CharField(
+        max_length=100,
+        label="Motif / Référence",
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Ex : Inventaire du 20/11/2026'
+        })
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['lot'].queryset = (
+            Lot.objects.select_related('produit')
+            .order_by('produit__name', 'date_expiration')
+        )
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        type_mouvement = cleaned_data.get('type')
+        sens = cleaned_data.get('sens')
+
+        if type_mouvement == 'perte' and sens == 'augmentation':
+            self.add_error(
+                'sens',
+                "Une perte doit obligatoirement diminuer le stock."
+            )
+
+        return cleaned_data
+

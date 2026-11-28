@@ -1,7 +1,9 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 from django.db.models import Sum
 from django.utils import timezone
+from django.core.exceptions import ValidationError
 
 # Un lot est signalé "expire bientôt" quand il reste moins de ce nombre de jours
 SEUIL_PEREMPTION_JOURS = 90
@@ -168,8 +170,6 @@ class Vente(models.Model):
     vendeur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     # Date et heure de la vente, enregistrées automatiquement
     date = models.DateTimeField(auto_now_add=True)
-    # Comment le client a payé
-    mode_paiement = models.CharField(max_length=10, choices=MODES, default='cash')
     # Montant total à payer = somme des lignes de la vente
     total = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
@@ -205,6 +205,30 @@ class LigneVente(models.Model):
     def sous_total(self):
         return self.quantite * self.prix_unitaire
 
+    def clean(self):
+        super().clean()
+
+        if self.lot_id:
+            # Vérifier que le lot appartient bien au médicament sélectionné.
+            if self.produit_id and self.lot.produit_id != self.produit_id:
+                raise ValidationError({
+                    'lot': "Ce lot ne correspond pas au médicament sélectionné."
+                })
+
+            # Empêcher l'utilisation d'un lot périmé.
+            if self.lot.date_expiration < timezone.localdate():
+                raise ValidationError({
+                    'lot': (
+                        f"Impossible de vendre ce médicament : "
+                        f"le lot {self.lot.numero_lot} est périmé depuis le "
+                        f"{self.lot.date_expiration.strftime('%d/%m/%Y')}."
+                    )
+                })
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
 
 # =====================================================================
 # MOUVEMENT DE STOCK : le "journal" de tout ce qui entre et sort.
@@ -230,3 +254,18 @@ class MouvementStock(models.Model):
     utilisateur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     # Texte libre pour retrouver l'origine (ex: "Vente n°45", "Inventaire du 30/11")
     reference = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        ordering = ['-date']
+        constraints = [
+            models.CheckConstraint(
+                condition=~Q(quantite=0),
+                name='mouvement_quantite_non_nulle'
+            )
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.get_type_display()} - "
+            f"{self.lot} ({self.quantite:+d})"
+        )

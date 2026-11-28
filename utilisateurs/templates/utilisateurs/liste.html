@@ -8,7 +8,7 @@
     <h1>Utilisateurs</h1>
     <p>Gérez les comptes qui peuvent se connecter à l’application.</p>
   </div>
-  <a class="btn btn-primaire" href="{% url 'utilisateur_creer' %}">
+  <a class="btn-nouveau" href="{% url 'utilisateur_creer' %}">
     <svg class="ico"><use href="#i-plus"/></svg>Nouvel utilisateur
   </a>
 </div>
@@ -74,4 +74,20 @@
   Un compte désactivé ne peut plus se connecter, mais son historique de ventes est conservé.
   Les comptes ne sont jamais supprimés.
 </p>
+<style>
+    .btn-nouveau {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .7rem 1.4rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff; border: none; border-radius: 11px;
+    font-weight: 600; font-size: .9rem; text-decoration: none;
+    box-shadow: 0 6px 18px -6px rgba(26,127,90,.55);
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+    .btn-nouveau:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(42,168,118,.65);
+    color: #fff;
+  }
+</style>
 {% endblock %}

@@ -1,0 +1,452 @@
+{% extends 'base_app.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="container-fluid facture-page">
+
+    <!-- ========== BARRE D'ACTIONS (non imprimée) ========== -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 entete-facture no-print">
+        <div>
+            <h2 class="fw-bold mb-1 titre-page">
+                <i class="bi bi-receipt-cutoff text-success"></i> Facture FAC-{{ vente.pk|stringformat:"06d" }}
+            </h2>
+            <p class="text-muted mb-0">
+                Aperçu et impression de la facture.
+            </p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'liste_ventes' %}" class="btn-retour">
+                <i class="bi bi-arrow-left"></i> Retour aux ventes
+            </a>
+            <button onclick="window.print()" class="btn-nouveau">
+                <i class="bi bi-printer"></i>
+                <span>Imprimer</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========== FACTURE ========== -->
+    <div class="facture-wrapper">
+        <div class="facture" id="facture">
+
+            <!-- EN-TÊTE FACTURE -->
+            <div class="facture-entete">
+                <div class="facture-marque">
+                    <div class="facture-logo">
+                        <i class="bi bi-capsule-pill"></i>
+                    </div>
+                    <div>
+                        <h3 class="facture-nom">PHARMACIE</h3>
+                        <p class="facture-slogan">Gestion de pharmacie</p>
+                    </div>
+                </div>
+                <div class="facture-info">
+                    <div class="facture-titre">FACTURE</div>
+                    <div class="facture-meta">
+                        <div><strong>N°</strong> FAC-{{ vente.pk|stringformat:"06d" }}</div>
+                        <div><strong>Date</strong> {{ vente.date|date:"d/m/Y H:i" }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="facture-separateur"></div>
+
+            <!-- CLIENT + VENDEUR -->
+            <div class="facture-parties">
+                <div class="facture-partie">
+                    <div class="partie-label"><i class="bi bi-person"></i> Client</div>
+                    {% if vente.client %}
+                        <div class="partie-nom">{{ vente.client.nom }}</div>
+                        {% if vente.client.telephone %}
+                            <div class="partie-detail">{{ vente.client.telephone }}</div>
+                        {% endif %}
+                    {% else %}
+                        <div class="partie-nom fst-italic text-muted">Client anonyme</div>
+                    {% endif %}
+                </div>
+                <div class="facture-partie">
+                    <div class="partie-label"><i class="bi bi-person-badge"></i> Vendeur</div>
+                    <div class="partie-nom">{{ vente.vendeur.username }}</div>
+                </div>
+            </div>
+
+            <!-- TABLEAU ARTICLES -->
+            <div class="facture-tableau-wrap">
+                <table class="facture-tableau">
+                    <thead>
+                        <tr>
+                            <th>Médicament</th>
+                            <th>Lot</th>
+                            <th class="text-center">Qté</th>
+                            <th class="text-end">P.U.</th>
+                            <th class="text-end">Sous-total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ligne in vente.lignes.all %}
+                        <tr>
+                            <td>
+                                <div class="article-nom">{{ ligne.produit.name }}</div>
+                                <div class="article-sub">{{ ligne.produit.dosage|default:"" }}</div>
+                            </td>
+                            <td><span class="article-lot">{{ ligne.lot.numero_lot }}</span></td>
+                            <td class="text-center"><span class="article-qte">{{ ligne.quantite }}</span></td>
+                            <td class="text-end">{{ ligne.prix_unitaire|floatformat:2 }}</td>
+                            <td class="text-end fw-bold">{{ ligne.sous_total|floatformat:2 }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">
+                                Aucune ligne de vente.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- TOTAL -->
+            <div class="facture-total">
+                <div class="total-ligne">
+                    <span>Nombre d'articles</span>
+                    <strong>{{ vente.lignes.count }}</strong>
+                </div>
+                <div class="total-ligne total-final">
+                    <span>TOTAL À PAYER</span>
+                    <strong>{{ vente.total|floatformat:2 }} CDF</strong>
+                </div>
+            </div>
+
+            <!-- PIED -->
+            <div class="facture-pied">
+                <div class="pied-merci">Merci pour votre confiance !</div>
+                <div class="pied-note">
+                    Conservez cette facture comme justificatif de votre achat.
+                </div>
+                <div class="pied-signature">
+                    <span>Signature & cachet</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<style>
+  .facture-page {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --bordure     : #e2e9ec;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --transition  : .3s cubic-bezier(.4,0,.2,1);
+  }
+
+  .entete-facture .titre-page {
+    color: var(--vert-fonce);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .btn-retour {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .7rem 1.3rem;
+    background: #fff; border: 1.5px solid var(--bordure);
+    border-radius: 10px; color: var(--texte);
+    font-weight: 600; font-size: .87rem; text-decoration: none;
+    transition: background var(--transition), transform var(--transition),
+                border-color var(--transition), color var(--transition);
+  }
+  .btn-retour:hover {
+    background: var(--vert-clair); border-color: var(--vert-pharma);
+    color: var(--vert-fonce); transform: translateX(-3px);
+  }
+  .btn-nouveau {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .7rem 1.4rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff; border: none; border-radius: 11px;
+    font-weight: 600; font-size: .9rem; cursor: pointer;
+    box-shadow: 0 6px 18px -6px rgba(26,127,90,.55);
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .btn-nouveau:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(42,168,118,.65);
+  }
+
+  /* ---------- FACTURE ---------- */
+  .facture-wrapper {
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  .facture {
+    background: #fff;
+    border-radius: 18px;
+    border: 1px solid var(--bordure);
+    box-shadow: 0 12px 40px rgba(0,0,0,.08);
+    padding: 2.5rem 2.4rem;
+    animation: fadeUp .5s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+  .facture::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--vert-pharma), var(--vert-hover));
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* EN-TÊTE */
+  .facture-entete {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+  }
+  .facture-marque {
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .facture-logo {
+    width: 54px; height: 54px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff; border-radius: 14px; font-size: 1.5rem;
+    box-shadow: 0 8px 20px -6px rgba(26,127,90,.5);
+  }
+  .facture-nom {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--vert-fonce);
+    margin: 0;
+    letter-spacing: -.01em;
+  }
+  .facture-slogan {
+    font-size: .82rem;
+    color: var(--texte-doux);
+    margin: 0;
+  }
+
+  .facture-info { text-align: right; }
+  .facture-titre {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--texte);
+    letter-spacing: .08em;
+    margin-bottom: .5rem;
+  }
+  .facture-meta {
+    font-size: .82rem;
+    color: var(--texte-doux);
+    line-height: 1.6;
+  }
+  .facture-meta strong {
+    color: var(--texte);
+    font-weight: 600;
+    display: inline-block;
+    margin-right: .3rem;
+  }
+
+  .facture-separateur {
+    height: 2px;
+    background: linear-gradient(90deg, var(--vert-pharma), var(--vert-clair));
+    border-radius: 2px;
+    margin-bottom: 1.5rem;
+  }
+
+  /* PARTIES CLIENT / VENDEUR */
+  .facture-parties {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .facture-partie {
+    padding: 1rem 1.2rem;
+    background: #fafcfb;
+    border-left: 3px solid var(--vert-pharma);
+    border-radius: 0 10px 10px 0;
+  }
+  .partie-label {
+    display: flex; align-items: center; gap: .4rem;
+    font-size: .74rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--vert-fonce);
+    font-weight: 700;
+    margin-bottom: .5rem;
+  }
+  .partie-label i { font-size: .85rem; }
+  .partie-nom {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--texte);
+    line-height: 1.3;
+  }
+  .partie-detail {
+    font-size: .82rem;
+    color: var(--texte-doux);
+    margin-top: .15rem;
+  }
+
+  /* TABLEAU */
+  .facture-tableau-wrap {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--bordure);
+    margin-bottom: 1.5rem;
+  }
+  .facture-tableau {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .facture-tableau thead {
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+  }
+  .facture-tableau thead th {
+    color: #fff;
+    font-weight: 600;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    padding: .9rem 1rem;
+    text-align: left;
+  }
+  .facture-tableau tbody td {
+    padding: .85rem 1rem;
+    font-size: .88rem;
+    border-bottom: 1px solid #f1f4f6;
+    color: var(--texte);
+    vertical-align: middle;
+  }
+  .facture-tableau tbody tr:hover td { background: #f4fbf8; }
+  .facture-tableau tbody tr:last-child td { border-bottom: none; }
+
+  .article-nom { font-weight: 600; font-size: .9rem; }
+  .article-sub { font-size: .74rem; color: var(--texte-doux); }
+  .article-lot {
+    display: inline-block;
+    font-family: 'Courier New', monospace;
+    background: #f0f3f5; color: #4a5b64;
+    font-size: .76rem; padding: .2rem .55rem;
+    border-radius: 6px; font-weight: 600;
+  }
+  .article-qte {
+    display: inline-block;
+    background: var(--vert-clair); color: var(--vert-fonce);
+    font-weight: 700; font-size: .82rem;
+    padding: .22rem .65rem; border-radius: 8px;
+  }
+
+  /* TOTAL */
+  .facture-total {
+    background: linear-gradient(135deg, #f0faf6, #ffffff);
+    border: 1px solid rgba(26,127,90,.15);
+    border-radius: 14px;
+    padding: 1.2rem 1.4rem;
+    margin-bottom: 2rem;
+  }
+  .total-ligne {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .4rem 0;
+    font-size: .88rem;
+    color: var(--texte-doux);
+  }
+  .total-ligne strong { color: var(--texte); font-weight: 600; }
+  .total-ligne.total-final {
+    border-top: 2px dashed rgba(26,127,90,.2);
+    margin-top: .5rem;
+    padding-top: .9rem;
+    font-size: 1rem;
+    color: var(--vert-fonce);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .total-ligne.total-final strong {
+    color: var(--vert-pharma);
+    font-size: 1.35rem;
+    font-weight: 800;
+  }
+
+  /* PIED */
+  .facture-pied {
+    text-align: center;
+    padding-top: 1.5rem;
+    border-top: 1px dashed var(--bordure);
+  }
+  .pied-merci {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--vert-fonce);
+    margin-bottom: .3rem;
+  }
+  .pied-note {
+    font-size: .8rem;
+    color: var(--texte-doux);
+    margin-bottom: 1.4rem;
+  }
+  .pied-signature {
+    display: inline-block;
+    padding: .8rem 2rem;
+    border: 1.5px dashed var(--bordure);
+    border-radius: 8px;
+    font-size: .78rem;
+    color: var(--texte-doux);
+    font-style: italic;
+  }
+
+  /* ---------- IMPRESSION ---------- */
+  @media print {
+    body { background: #fff !important; }
+    .no-print, .sidebar, .navbar, footer, .topbar, .burger, .voile { display: none !important; }
+    .app, .main-wrapper { display: block !important; margin: 0 !important; padding: 0 !important; }
+    .contenu { padding: 0 !important; }
+    .container-fluid { padding: 0 !important; max-width: 100% !important; margin: 0 !important; }
+    .facture-wrapper { max-width: 100% !important; }
+    .facture {
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      border-radius: 0 !important;
+    }
+    .facture::before { display: none !important; }
+    .facture-tableau thead {
+      background: var(--vert-pharma) !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .facture-logo,
+    .facture-tableau thead th,
+    .article-qte,
+    .facture-total,
+    .facture-partie {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    @page { size: A4; margin: 15mm; }
+  }
+
+  @media (max-width: 767.98px) {
+    .facture { padding: 1.5rem 1.2rem; }
+    .facture-entete { flex-direction: column; }
+    .facture-info { text-align: left; }
+    .facture-parties { grid-template-columns: 1fr; }
+    .facture-tableau thead th { font-size: .68rem; padding: .7rem .5rem; }
+    .facture-tableau tbody td { font-size: .8rem; padding: .65rem .5rem; }
+    .total-ligne.total-final strong { font-size: 1.1rem; }
+  }
+</style>
+
+{% endblock %}

@@ -1,0 +1,606 @@
+{% extends "base_app.html" %}
+{% load static %}
+
+{% block titre %}Historique des mouvements{% endblock %}
+
+{% block content %}
+<div class="container-fluid mouvements-page">
+
+    <!-- ========== EN-TÊTE ========== -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 entete-mouvements">
+        <div>
+            <h2 class="fw-bold mb-1 titre-page">
+                <i class="bi bi-arrow-left-right text-success"></i> Mouvements de stock
+            </h2>
+            <p class="text-muted mb-0">
+                Historique des entrées, sorties et corrections du stock.
+            </p>
+        </div>
+
+        <a href="{% url 'ajouter_mouvement' %}" class="btn-nouveau">
+            <i class="bi bi-plus-lg"></i>
+            <span>Nouvel ajustement / perte</span>
+        </a>
+    </div>
+
+    <!-- ========== MINI STATISTIQUES ========== -->
+    <div class="row g-3 mb-4 stats-mouvements">
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-vert">
+                    <i class="bi bi-arrow-down-circle"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value" id="stat-entrees">—</div>
+                    <div class="mini-stat-label">Entrées</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-bleu">
+                    <i class="bi bi-cart-check"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value" id="stat-ventes">—</div>
+                    <div class="mini-stat-label">Ventes</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-orange">
+                    <i class="bi bi-sliders"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value" id="stat-ajustements">—</div>
+                    <div class="mini-stat-label">Ajustements</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-rouge">
+                    <i class="bi bi-x-octagon"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value" id="stat-pertes">—</div>
+                    <div class="mini-stat-label">Pertes / Périmés</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== BARRE DE FILTRES ========== -->
+    <div class="barre-filtres mb-4">
+        <form method="GET" class="filtres-form" id="form-filtres">
+            <div class="filtres-group">
+                <div class="filtre-item">
+                    <label for="filtre-type">
+                        <i class="bi bi-funnel"></i> Type de mouvement
+                    </label>
+                    <select name="type" id="filtre-type" class="select-filtre">
+                        <option value="">Tous les mouvements</option>
+                        {% for valeur, libelle in view.model.TYPES %}
+                            <option value="{{ valeur }}"
+                                {% if request.GET.type == valeur %}selected{% endif %}>
+                                {{ libelle }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filtre-actions">
+                    <button type="submit" class="btn-filtrer">
+                        <i class="bi bi-funnel-fill"></i> Filtrer
+                    </button>
+                    <a href="{% url 'liste_mouvements' %}" class="btn-reinit">
+                        <i class="bi bi-arrow-counterclockwise"></i> Réinitialiser
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- ========== TABLEAU ========== -->
+    <div class="data-card">
+        <div class="data-card-header">
+            <div>
+                <h5 class="data-card-titre">
+                    <i class="bi bi-clock-history text-success"></i> Historique des opérations
+                </h5>
+                <small class="data-card-sub">
+                    <span id="compteur-mouvements">{{ mouvements|length }}</span> mouvement(s) affiché(s)
+                    {% if is_paginated %}sur {{ page_obj.paginator.count }} au total{% endif %}
+                </small>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="table-mouvements">
+                <thead>
+                    <tr>
+                        <th class="px-3">Date</th>
+                        <th>Médicament</th>
+                        <th>N° de lot</th>
+                        <th>Type</th>
+                        <th>Quantité</th>
+                        <th>Utilisateur</th>
+                        <th class="pe-3">Référence / Motif</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-mouvements">
+                    {% for mouvement in mouvements %}
+                    <tr class="ligne-mouvement" data-type="{{ mouvement.type }}">
+                        <td class="px-3">
+                            <span class="date-mouvement">
+                                <i class="bi bi-calendar3"></i>
+                                {{ mouvement.date|date:"d/m/Y" }}
+                                <small>{{ mouvement.date|date:"H:i" }}</small>
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="produit-cell">
+                                <div class="produit-avatar
+                                    {% if mouvement.type == 'entree' %}produit-avatar-vert
+                                    {% elif mouvement.type == 'vente' %}produit-avatar-bleu
+                                    {% elif mouvement.type == 'ajustement' %}produit-avatar-orange
+                                    {% else %}produit-avatar-rouge{% endif %}">
+                                    {{ mouvement.lot.produit.name|first|upper }}
+                                </div>
+                                <div>
+                                    <div class="produit-nom">{{ mouvement.lot.produit.name }}</div>
+                                    <small class="produit-sub">{{ mouvement.lot.produit.dosage|default:"—" }}</small>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td><span class="lot-badge">{{ mouvement.lot.numero_lot }}</span></td>
+
+                        <td>
+                            {% if mouvement.type == 'entree' %}
+                                <span class="badge-mouvement badge-entree">
+                                    <i class="bi bi-arrow-down-circle"></i> Entrée
+                                </span>
+                            {% elif mouvement.type == 'vente' %}
+                                <span class="badge-mouvement badge-vente">
+                                    <i class="bi bi-cart-check"></i> Vente
+                                </span>
+                            {% elif mouvement.type == 'ajustement' %}
+                                <span class="badge-mouvement badge-ajustement">
+                                    <i class="bi bi-sliders"></i> Ajustement
+                                </span>
+                            {% else %}
+                                <span class="badge-mouvement badge-perte">
+                                    <i class="bi bi-x-octagon"></i> Perte / Périmé
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if mouvement.quantite > 0 %}
+                                <span class="qte-mouvement qte-positive">
+                                    <i class="bi bi-plus-lg"></i> {{ mouvement.quantite }}
+                                </span>
+                            {% else %}
+                                <span class="qte-mouvement qte-negative">
+                                    <i class="bi bi-dash-lg"></i> {{ mouvement.quantite|stringformat:"+d"|slice:"1:" }}
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if mouvement.utilisateur %}
+                                <span class="user-tag">
+                                    <i class="bi bi-person-circle"></i>
+                                    {{ mouvement.utilisateur }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted fst-italic">—</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="pe-3">
+                            {% if mouvement.reference %}
+                                <span class="ref-tag">{{ mouvement.reference }}</span>
+                            {% else %}
+                                <span class="text-muted fst-italic">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5">
+                            <div class="etat-vide">
+                                <div class="etat-vide-icon">
+                                    <i class="bi bi-inbox"></i>
+                                </div>
+                                <h5>Aucun mouvement enregistré</h5>
+                                <p class="mb-3">Commencez par enregistrer un ajustement ou une perte.</p>
+                                <a href="{% url 'ajouter_mouvement' %}" class="btn-nouveau">
+                                    <i class="bi bi-plus-lg"></i> Ajouter un mouvement
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if is_paginated %}
+        <div class="pagination-wrap">
+            <div class="pagination-info">
+                Page <strong>{{ page_obj.number }}</strong> sur <strong>{{ page_obj.paginator.num_pages }}</strong>
+            </div>
+            <nav>
+                <ul class="pagination-custom">
+                    {% if page_obj.has_previous %}
+                    <li>
+                        <a class="page-btn"
+                           href="?page={{ page_obj.previous_page_number }}{% if request.GET.type %}&type={{ request.GET.type }}{% endif %}">
+                            <i class="bi bi-chevron-left"></i> Précédent
+                        </a>
+                    </li>
+                    {% else %}
+                    <li><span class="page-btn disabled"><i class="bi bi-chevron-left"></i> Précédent</span></li>
+                    {% endif %}
+
+                    <li><span class="page-active">{{ page_obj.number }}</span></li>
+
+                    {% if page_obj.has_next %}
+                    <li>
+                        <a class="page-btn"
+                           href="?page={{ page_obj.next_page_number }}{% if request.GET.type %}&type={{ request.GET.type }}{% endif %}">
+                            Suivant <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% else %}
+                    <li><span class="page-btn disabled">Suivant <i class="bi bi-chevron-right"></i></span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    /* ---------- Animation d'apparition ---------- */
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('apparait');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.entete-mouvements, .mini-stat, .barre-filtres, .data-card').forEach((el) => {
+      el.classList.add('a-animer');
+      observer.observe(el);
+    });
+
+    /* ---------- Statistiques par type ---------- */
+    const lignes = document.querySelectorAll('.ligne-mouvement');
+    let entrees = 0, ventes = 0, ajustements = 0, pertes = 0;
+
+    lignes.forEach((ligne) => {
+      const type = ligne.dataset.type;
+      if (type === 'entree') entrees++;
+      else if (type === 'vente') ventes++;
+      else if (type === 'ajustement') ajustements++;
+      else pertes++;
+    });
+
+    function animerCompteur(el, cible) {
+      let actuel = 0;
+      const duree = 700;
+      const debut = performance.now();
+      const step = (now) => {
+        const progression = Math.min((now - debut) / duree, 1);
+        const easeOut = 1 - Math.pow(1 - progression, 3);
+        el.textContent = Math.round(cible * easeOut);
+        if (progression < 1) requestAnimationFrame(step);
+        else el.textContent = cible;
+      };
+      requestAnimationFrame(step);
+    }
+    animerCompteur(document.getElementById('stat-entrees'), entrees);
+    animerCompteur(document.getElementById('stat-ventes'), ventes);
+    animerCompteur(document.getElementById('stat-ajustements'), ajustements);
+    animerCompteur(document.getElementById('stat-pertes'), pertes);
+
+    /* ---------- Survol de ligne ---------- */
+    lignes.forEach((tr) => {
+      tr.addEventListener('mouseenter', () => tr.classList.add('survol'));
+      tr.addEventListener('mouseleave', () => tr.classList.remove('survol'));
+    });
+
+  })();
+</script>
+
+<style>
+  .mouvements-page {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --bordure     : #e2e9ec;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --ombre       : 0 4px 20px rgba(0,0,0,.06);
+    --transition  : .3s cubic-bezier(.4,0,.2,1);
+  }
+
+  .entete-mouvements .titre-page {
+    color: var(--vert-fonce);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .btn-nouveau {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .7rem 1.4rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff; border: none; border-radius: 11px;
+    font-weight: 600; font-size: .9rem; text-decoration: none;
+    box-shadow: 0 6px 18px -6px rgba(26,127,90,.55);
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .btn-nouveau:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(42,168,118,.65);
+    color: #fff;
+  }
+
+  .mini-stat {
+    display: flex; align-items: center; gap: .9rem;
+    background: #fff; border: 1px solid var(--bordure);
+    border-radius: 14px; padding: 1rem 1.15rem;
+    box-shadow: var(--ombre); height: 100%;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .mini-stat:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(26,127,90,.12); }
+  .mini-stat-icon {
+    width: 44px; height: 44px; display: grid; place-items: center;
+    border-radius: 12px; font-size: 1.25rem; flex-shrink: 0;
+    transition: transform var(--transition);
+  }
+  .mini-stat:hover .mini-stat-icon { transform: scale(1.1) rotate(-4deg); }
+  .icone-vert   { background: rgba(26,127,90,.1);  color: var(--vert-pharma); }
+  .icone-bleu   { background: rgba(13,110,253,.1); color: #0d6efd; }
+  .icone-orange { background: rgba(253,126,20,.12);color: #fd7e14; }
+  .icone-rouge  { background: rgba(220,53,69,.1);  color: #dc3545; }
+  .mini-stat-value { font-size: 1.3rem; font-weight: 800; color: var(--texte); line-height: 1.1; }
+  .mini-stat-label { font-size: .76rem; color: var(--texte-doux); font-weight: 500; }
+
+  /* ---------- FILTRES ---------- */
+  .barre-filtres {
+    background: #fff; border: 1px solid var(--bordure);
+    border-radius: 14px; padding: 1rem 1.2rem;
+    box-shadow: var(--ombre);
+  }
+  .filtres-group {
+    display: flex; align-items: flex-end; gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .filtre-item { flex: 1; min-width: 240px; }
+  .filtre-item label {
+    display: flex; align-items: center; gap: .35rem;
+    font-size: .8rem; font-weight: 600; color: var(--texte-doux);
+    margin-bottom: .4rem;
+  }
+  .filtre-item label i { color: var(--vert-pharma); }
+  .select-filtre {
+    width: 100%; padding: .7rem 2.4rem .7rem 1rem;
+    border: 1.6px solid var(--bordure); border-radius: 11px;
+    font-size: .88rem; background: #fafcfb; color: var(--texte);
+    outline: none; appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7c85' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+  }
+  .select-filtre:focus {
+    border-color: var(--vert-pharma); background-color: #fff;
+    box-shadow: 0 0 0 4px rgba(26,127,90,.12);
+  }
+  .filtre-actions {
+    display: flex; gap: .5rem; flex-wrap: wrap;
+  }
+  .btn-filtrer {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .7rem 1.3rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff; border: none; border-radius: 11px;
+    font-weight: 600; font-size: .85rem; cursor: pointer;
+    box-shadow: 0 4px 14px -4px rgba(26,127,90,.5);
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .btn-filtrer:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px -6px rgba(42,168,118,.6);
+  }
+  .btn-reinit {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .7rem 1.2rem;
+    background: #fff; border: 1.5px solid var(--bordure);
+    color: var(--texte-doux); border-radius: 11px;
+    font-weight: 600; font-size: .85rem; text-decoration: none;
+    transition: background var(--transition), color var(--transition), border-color var(--transition);
+  }
+  .btn-reinit:hover {
+    background: #f8fafb; border-color: #c8d8d2; color: var(--texte);
+  }
+
+  /* ---------- CARTE TABLEAU ---------- */
+  .data-card {
+    background: #fff; border-radius: 16px; border: 1px solid var(--bordure);
+    box-shadow: var(--ombre); overflow: hidden;
+    transition: box-shadow var(--transition);
+  }
+  .data-card:hover { box-shadow: 0 10px 28px rgba(0,0,0,.08); }
+  .data-card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 1.15rem 1.4rem; border-bottom: 1px solid var(--bordure);
+    background: linear-gradient(180deg, #fbfdfc, #fff);
+  }
+  .data-card-titre {
+    font-size: 1rem; font-weight: 700; margin: 0 0 .2rem;
+    color: var(--vert-fonce); display: flex; align-items: center; gap: .5rem;
+  }
+  .data-card-sub { font-size: .78rem; color: #8a9aa3; }
+
+  #table-mouvements thead th {
+    background: #f8fafb; color: #4a5b64; font-weight: 600;
+    font-size: .74rem; text-transform: uppercase; letter-spacing: .05em;
+    padding: .8rem 1rem; text-align: left; border-bottom: 1px solid var(--bordure);
+  }
+  #table-mouvements tbody td {
+    padding: .85rem 1rem; font-size: .88rem;
+    border-bottom: 1px solid #f1f4f6; color: var(--texte);
+    vertical-align: middle; transition: background var(--transition);
+  }
+  #table-mouvements tbody tr { transition: background var(--transition); }
+  #table-mouvements tbody tr:hover td { background: #f4fbf8; }
+  #table-mouvements tbody tr:last-child td { border-bottom: none; }
+
+  /* ---------- DATE MOUVEMENT ---------- */
+  .date-mouvement {
+    display: inline-flex; flex-direction: column;
+    font-size: .82rem; font-weight: 600; color: var(--texte);
+    line-height: 1.25;
+  }
+  .date-mouvement i { color: var(--vert-pharma); font-size: .75rem; }
+  .date-mouvement small {
+    font-size: .72rem; color: var(--texte-doux);
+    font-weight: 500; margin-top: .1rem;
+  }
+
+  /* ---------- PRODUIT ---------- */
+  .produit-cell { display: flex; align-items: center; gap: .7rem; }
+  .produit-avatar {
+    width: 38px; height: 38px; display: grid; place-items: center;
+    border-radius: 9px; font-weight: 800; font-size: .85rem;
+    flex-shrink: 0;
+  }
+  .produit-avatar-vert   { background: rgba(26,127,90,.1); color: var(--vert-pharma); }
+  .produit-avatar-bleu   { background: rgba(13,110,253,.1); color: #0d6efd; }
+  .produit-avatar-orange { background: rgba(253,126,20,.12); color: #fd7e14; }
+  .produit-avatar-rouge  { background: rgba(220,53,69,.1); color: #dc3545; }
+  .produit-nom { font-weight: 600; font-size: .9rem; line-height: 1.2; }
+  .produit-sub { font-size: .74rem; color: var(--texte-doux); }
+
+  /* ---------- BADGES ---------- */
+  .lot-badge {
+    display: inline-block; font-family: 'Courier New', monospace;
+    background: #f0f3f5; color: #4a5b64;
+    font-size: .78rem; padding: .25rem .6rem;
+    border-radius: 6px; font-weight: 600;
+  }
+  .badge-mouvement {
+    display: inline-flex; align-items: center; gap: .35rem;
+    font-size: .76rem; font-weight: 600;
+    padding: .35rem .75rem; border-radius: 20px;
+  }
+  .badge-entree     { background: rgba(26,127,90,.12); color: #0e5c3f; }
+  .badge-vente      { background: rgba(13,110,253,.1);  color: #0b4a7a; }
+  .badge-ajustement { background: rgba(255,193,7,.16); color: #8a6100; }
+  .badge-perte      { background: rgba(220,53,69,.12); color: #a52a2a; }
+
+  /* ---------- QUANTITÉ ---------- */
+  .qte-mouvement {
+    display: inline-flex; align-items: center; gap: .15rem;
+    font-size: .9rem; font-weight: 800;
+    padding: .25rem .65rem; border-radius: 8px;
+  }
+  .qte-positive { background: rgba(26,127,90,.1);  color: var(--vert-pharma); }
+  .qte-negative { background: rgba(220,53,69,.1); color: #dc3545; }
+
+  /* ---------- UTILISATEUR + RÉFÉRENCE ---------- */
+  .user-tag {
+    display: inline-flex; align-items: center; gap: .35rem;
+    font-size: .82rem; color: #4a5b64; font-weight: 500;
+  }
+  .user-tag i { color: var(--vert-pharma); font-size: .85rem; }
+
+  .ref-tag {
+    display: inline-block; font-size: .8rem; color: var(--texte);
+    background: #f0f3f5; padding: .25rem .65rem;
+    border-radius: 6px; max-width: 180px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  /* ---------- ÉTAT VIDE ---------- */
+  .etat-vide { padding: 1rem; }
+  .etat-vide-icon {
+    width: 72px; height: 72px; margin: 0 auto 1rem;
+    display: grid; place-items: center;
+    background: var(--vert-clair); color: var(--vert-pharma);
+    border-radius: 50%; font-size: 2rem;
+  }
+  .etat-vide h5 { font-weight: 700; color: var(--texte); }
+  .etat-vide p { color: var(--texte-doux); }
+
+  /* ---------- PAGINATION ---------- */
+  .pagination-wrap {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 1rem 1.4rem; border-top: 1px solid var(--bordure);
+    background: linear-gradient(180deg, #fff, #fbfdfc);
+    flex-wrap: wrap; gap: .8rem;
+  }
+  .pagination-info { font-size: .82rem; color: var(--texte-doux); }
+  .pagination-info strong { color: var(--vert-fonce); }
+
+  .pagination-custom {
+    display: flex; align-items: center; gap: .4rem;
+    list-style: none; padding: 0; margin: 0;
+  }
+  .page-btn {
+    display: inline-flex; align-items: center; gap: .3rem;
+    padding: .5rem .9rem;
+    background: #fff; border: 1.5px solid var(--bordure);
+    color: var(--texte-doux); border-radius: 9px;
+    font-size: .82rem; font-weight: 600; text-decoration: none;
+    transition: background var(--transition), color var(--transition),
+                border-color var(--transition), transform var(--transition);
+  }
+  .page-btn:hover:not(.disabled) {
+    background: var(--vert-clair); border-color: var(--vert-pharma);
+    color: var(--vert-fonce); transform: translateY(-1px);
+  }
+  .page-btn.disabled { opacity: .5; cursor: not-allowed; }
+  .page-active {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 38px; height: 38px;
+    background: var(--vert-pharma); color: #fff;
+    border-radius: 9px; font-size: .85rem; font-weight: 700;
+    box-shadow: 0 4px 12px -2px rgba(26,127,90,.45);
+  }
+
+  /* ---------- ANIMATIONS ---------- */
+  .a-animer { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.3,1); }
+  .a-animer.apparait { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 767.98px) {
+    .mini-stat { padding: .85rem; gap: .7rem; }
+    .mini-stat-icon { width: 38px; height: 38px; font-size: 1.05rem; }
+    .mini-stat-value { font-size: 1.1rem; }
+    .filtres-group { flex-direction: column; align-items: stretch; }
+    .filtre-actions { justify-content: stretch; }
+    .btn-filtrer, .btn-reinit { flex: 1; justify-content: center; }
+    #table-mouvements thead th { font-size: .68rem; padding: .6rem .7rem; }
+    #table-mouvements tbody td { font-size: .82rem; padding: .65rem .7rem; }
+    .produit-avatar { width: 32px; height: 32px; font-size: .78rem; }
+    .pagination-wrap { flex-direction: column; align-items: stretch; }
+    .pagination-custom { justify-content: center; }
+  }
+</style>
+
+{% endblock %}

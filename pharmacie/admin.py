@@ -71,8 +71,8 @@ class LigneVenteInline(admin.TabularInline):
 
 @admin.register(Vente)
 class VenteAdmin(admin.ModelAdmin):
-    list_display = ('id', 'date', 'vendeur', 'client', 'mode_paiement', 'total')
-    list_filter = ('date', 'vendeur', 'mode_paiement')
+    list_display = ('id', 'date', 'vendeur', 'client','total')
+    list_filter = ('date', 'vendeur')
     date_hierarchy = 'date'
     inlines = [LigneVenteInline]
 

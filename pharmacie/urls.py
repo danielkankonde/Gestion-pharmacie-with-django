@@ -5,15 +5,12 @@ from .views import *
 
 urlpatterns = [
     path('', dashboard, name="dashboard"),
+    path('dashboard/exporter-excel/', exporter_dashboard_excel, name='exporter_dashboard_excel'),
     path('liste-produit/', ListeProduits.as_view(), name="liste_produit"),
-    path('ajout-un-produit/',  AjoutProduit.as_view(), name="ajout_produit"),
+    path('ajout-un-produit/',  AjoutProduits.as_view(), name="ajout_produit"),
     path('modifier/<int:pk>/',  modifier.as_view(), name="modifier"),
     path('supprimer/<int:id>/', delete, name="supprimer"),
-    path('detail/<int:pk>/', detail.as_view(), name="detail"),
-    path('recherche/', search, name="recherche"),
-    path('ajoutvente/<int:id>/', VenteProduits, name="ajoutvente"),
-    path('enregistrement-recu/<int:id>/', saverecu, name="saverecu"),
-    path('creer_facture/<int:sale_id>/', facture, name="creer_facture"),
+
     path("alertes/", Alertes.as_view(), name="alertes"),
 
     # CLIENTS
@@ -33,7 +30,13 @@ urlpatterns = [
     path('lots/ajouter/', AjouterLot.as_view(),name='ajouter_lot'),
     path('lots/<int:pk>/modifier/', ModifierLot.as_view(), name='modifier_lot'),
     path('lots/<int:pk>/supprimer/', SupprimerLot.as_view(), name='supprimer_lot'),
-        
+
+    path('mouvements/', ListeMouvements.as_view(), name='liste_mouvements'),
+    path('mouvements/ajouter/', AjouterMouvement.as_view(), name='ajouter_mouvement'),
+
+    path('ventes/ajouter/', enregistrer_vente, name='ajouter_vente'),
+    path('ventes/<int:pk>/facture/', DetailVente.as_view(), name='detail_vente'),
+    path('ventes/', ListeVentes.as_view(),name='liste_ventes'),
     # path('', home, name='home'),
     # path('ajout/', ajout_produit, name="ajout_produit"),
     # path('modification/<int:id>/', update, name="modifier"),

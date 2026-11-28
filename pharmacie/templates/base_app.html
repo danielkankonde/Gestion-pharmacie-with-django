@@ -6,171 +6,12 @@
   <title>{% block titre %}Accueil{% endblock %} · Gestion Pharmacie</title>
   <!-- Bootstrap 5 + icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
 <body>
-{% include "partials/icones.html" %}
-{% with nom=request.resolver_match.url_name %}
-<div class="app" id="app">
-
-  <!-- ========== SIDEBAR ========== -->
-  <aside class="sidebar" id="sidebar">
-    <div class="marque">
-      <span class="logo"><i class="bi bi-capsule-pill"></i></span>
-      <span class="marque-texte">Gestion Pharmacie</span>
-    </div>
-
-    <nav class="menu">
-      <!-- Section principale -->
-      <a href="{% url 'dashboard' %}" class="menu-item {% if nom == 'dashboard' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-house-door"></i></span>
-        <span class="menu-texte">Accueil</span>
-      </a>
-      <a href="{% url 'liste_produit' %}" class="menu-item {% if nom == 'liste_produit' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-box-seam"></i></span>
-        <span class="menu-texte">Produits</span>
-      </a>
-
-      <!-- Label GESTION -->
-      <p class="menu-label">GESTION</p>
-
-      <a href="#" class="menu-item">
-        <span class="menu-icon"><i class="bi bi-clipboard-data"></i></span>
-        <span class="menu-texte">Stocks</span>
-      </a>
-      <a href="{% url 'liste_lots' %}" class="menu-item {% if nom == 'liste_lots' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-layers"></i></span>
-        <span class="menu-texte">Gestion des lots</span>
-      </a>
-      <a href="{% url 'alertes' %}" class="menu-item {% if nom == 'alertes' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-bell"></i></span>
-        <span class="menu-texte">Alertes</span>
-      </a>
-      <a href="#" class="menu-item">
-        <span class="menu-icon"><i class="bi bi-graph-up-arrow"></i></span>
-        <span class="menu-texte">Ventes</span>
-      </a>
-      <a href="{% url 'liste_fournisseurs' %}" class="menu-item {% if nom == 'liste_fournisseurs' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-truck"></i></span>
-        <span class="menu-texte">Fournisseurs</span>
-      </a>
-      <a href="{% url 'liste_clients' %}" class="menu-item {% if nom == 'liste_clients' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-people"></i></span>
-        <span class="menu-texte">Clients</span>
-      </a>
-
-      {% if user.is_superuser %}
-        <p class="menu-label">ADMINISTRATION</p>
-        <a href="{% url 'utilisateurs_liste' %}" class="menu-item {% if nom == 'utilisateurs_liste' or nom == 'utilisateur_creer' or nom == 'utilisateur_modifier' or nom == 'utilisateur_motdepasse' %}actif{% endif %}">
-          <span class="menu-icon"><i class="bi bi-person-gear"></i></span>
-          <span class="menu-texte">Utilisateurs</span>
-        </a>
-      {% endif %}
-    </nav>
-
-    <div class="profil">
-      <div class="profil-info">
-        <div class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
-        <div class="profil-details">
-          <div class="profil-nom">{{ user.get_full_name|default:user.username }}</div>
-          <div class="profil-role">{% if user.is_superuser %}Propriétaire{% else %}Vendeur{% endif %}</div>
-        </div>
-      </div>
-      <a class="profil-lien" href="{% url 'mot_de_passe' %}">
-        <span class="profil-icon"><i class="bi bi-key"></i></span>
-        <span class="profil-texte">Mon mot de passe</span>
-      </a>
-      <form method="post" action="{% url 'deconnection' %}">
-        {% csrf_token %}
-        <button type="submit" class="profil-lien">
-          <span class="profil-icon"><i class="bi bi-box-arrow-right"></i></span>
-          <span class="profil-texte">Déconnexion</span>
-        </button>
-      </form>
-    </div>
-  </aside>
-
-  <!-- ========== VOILE (overlay mobile) ========== -->
-  <div class="voile" id="voile"></div>
-
-  <!-- ========== CONTENU PRINCIPAL ========== -->
-  <div class="main-wrapper">
-    <header class="topbar">
-      <button type="button" class="burger" id="burger" aria-label="Ouvrir le menu">
-        <span></span><span></span><span></span>
-      </button>
-      <h1 class="topbar-titre">GESTION PHARMACIE</h1>
-      <div class="topbar-actions">
-        <span class="badge-date"><i class="bi bi-calendar3"></i> {% now "j M Y" %}</span>
-      </div>
-    </header>
-
-    <main class="contenu">
-      {% if messages %}
-        {% for message in messages %}
-          <div class="alerte alerte-{{ message.tags }} fade-in">
-            <i class="bi bi-info-circle-fill"></i> {{ message }}
-          </div>
-        {% endfor %}
-      {% endif %}
-
-      {% block content %}
-      {% endblock %}
-    </main>
-  </div>
-
-</div>
-{% endwith %}
-
-<!-- ========== SCRIPTS ========== -->
-<script>
-  (function () {
-    'use strict';
-
-    const app   = document.getElementById('app');
-    const burger = document.getElementById('burger');
-    const voile  = document.getElementById('voile');
-
-    function toggleMenu() {
-      app.classList.toggle('menu-ouvert');
-      document.body.classList.toggle('menu-actif', app.classList.contains('menu-ouvert'));
-    }
-    function closeMenu() {
-      app.classList.remove('menu-ouvert');
-      document.body.classList.remove('menu-actif');
-    }
-
-    if (burger) burger.addEventListener('click', toggleMenu);
-    if (voile)  voile.addEventListener('click', closeMenu);
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeMenu();
-    });
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('apparait');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-
-    document.querySelectorAll('.carte, .card, .alerte, .stat, .bloc, .fade-in').forEach((el) => {
-      el.classList.add('a-animer');
-      observer.observe(el);
-    });
-
-    document.querySelectorAll('table tbody tr').forEach((tr) => {
-      tr.addEventListener('mouseenter', () => tr.classList.add('survol'));
-      tr.addEventListener('mouseleave', () => tr.classList.remove('survol'));
-    });
-
-  })();
-</script>
-
-<!-- ========== STYLE INTÉGRÉ ========== -->
+  <!-- ========== STYLE INTÉGRÉ ========== -->
 <style>
   /* ---------- VARIABLES ---------- */
   :root {
@@ -226,6 +67,252 @@
     z-index: 1040;
     overflow: hidden;            /* pas de scroll global */
     box-shadow: 4px 0 28px rgba(26,127,90,.22);
+  }
+  /* ============================================================
+   TOPBAR : PROFIL + MENU DÉROULANT
+   ============================================================ */
+
+  .topbar-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  /* ---------- BOUTON PROFIL ---------- */
+  .profil-menu {
+    position: relative;
+  }
+
+  .profil-btn {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .35rem .85rem .35rem .35rem;
+    background: #f4f7f9;
+    border: 1.5px solid var(--bordure, #e2e9ec);
+    border-radius: 30px;
+    cursor: pointer;
+    transition: background .25s ease, border-color .25s ease, box-shadow .25s ease;
+  }
+
+  .profil-btn:hover {
+    background: var(--vert-clair, #e6f7f0);
+    border-color: var(--vert-pharma, #1a7f5a);
+  }
+
+  .profil-menu.ouvert .profil-btn {
+    background: var(--vert-clair, #e6f7f0);
+    border-color: var(--vert-pharma, #1a7f5a);
+    box-shadow: 0 0 0 4px rgba(26, 127, 90, .12);
+  }
+
+  .profil-btn .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--vert-pharma, #1a7f5a), var(--vert-hover, #2aa876));
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: .9rem;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(26, 127, 90, .3);
+  }
+
+  .profil-infos {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.2;
+    text-align: left;
+  }
+
+  .profil-infos .profil-nom {
+    font-size: .82rem;
+    font-weight: 700;
+    color: var(--texte, #1e2a32);
+  }
+
+  .profil-infos .profil-role {
+    font-size: .7rem;
+    color: var(--texte-doux, #6b7c85);
+    font-weight: 500;
+  }
+
+  .profil-btn .chevron {
+    font-size: .75rem;
+    color: var(--texte-doux, #6b7c85);
+    transition: transform .3s ease;
+  }
+
+  .profil-menu.ouvert .chevron {
+    transform: rotate(180deg);
+    color: var(--vert-pharma, #1a7f5a);
+  }
+
+  /* ---------- DROPDOWN ---------- */
+  .profil-dropdown {
+    position: absolute;
+    top: calc(100% + .6rem);
+    right: 0;
+    min-width: 260px;
+    background: #fff;
+    border: 1px solid var(--bordure, #e2e9ec);
+    border-radius: 14px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .14);
+    padding: .5rem;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px) scale(.97);
+    transform-origin: top right;
+    transition: opacity .2s ease, transform .2s ease, visibility .2s;
+    z-index: 1050;
+    overflow: hidden;
+  }
+
+  .profil-menu.ouvert .profil-dropdown {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+  }
+
+  /* Petite flèche pointant vers le profil */
+  .profil-dropdown::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: 22px;
+    width: 12px;
+    height: 12px;
+    background: #fff;
+    border-left: 1px solid var(--bordure, #e2e9ec);
+    border-top: 1px solid var(--bordure, #e2e9ec);
+    transform: rotate(45deg);
+  }
+
+  /* En-tête du dropdown */
+  .dropdown-header {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem .85rem;
+  }
+
+  .avatar-grand {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--vert-pharma, #1a7f5a), var(--vert-hover, #2aa876));
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 1rem;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(26, 127, 90, .3);
+  }
+
+  .dropdown-nom {
+    font-size: .88rem;
+    font-weight: 700;
+    color: var(--texte, #1e2a32);
+    line-height: 1.2;
+  }
+
+  .dropdown-email {
+    font-size: .75rem;
+    color: var(--texte-doux, #6b7c85);
+    margin-top: .1rem;
+    word-break: break-all;
+  }
+
+  .dropdown-divider {
+    height: 1px;
+    background: var(--bordure, #e2e9ec);
+    margin: .35rem .35rem .5rem;
+  }
+
+  /* Items du menu */
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    width: 100%;
+    padding: .6rem .85rem;
+    border: none;
+    background: transparent;
+    border-radius: 9px;
+    color: var(--texte, #1e2a32);
+    font-size: .85rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+    text-align: left;
+    transition: background .2s ease, color .2s ease;
+  }
+
+  .dropdown-item:hover {
+    background: var(--vert-clair, #e6f7f0);
+    color: var(--vert-fonce, #0e5c3f);
+  }
+
+  .dropdown-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    font-size: .95rem;
+    color: var(--texte-doux, #6b7c85);
+    transition: color .2s ease;
+  }
+
+  .dropdown-item:hover .dropdown-icon {
+    color: var(--vert-pharma, #1a7f5a);
+  }
+
+  .dropdown-texte {
+    flex: 1;
+  }
+
+  .dropdown-form {
+    margin: 0;
+  }
+
+  .dropdown-danger:hover {
+    background: #fdecec;
+    color: #a52a2a;
+  }
+
+  .dropdown-danger:hover .dropdown-icon {
+    color: #dc3545;
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 767.98px) {
+    .profil-infos {
+      display: none;
+    }
+
+    .profil-btn {
+      padding: .35rem;
+      border-radius: 50%;
+    }
+
+    .profil-btn .chevron {
+      display: none;
+    }
+
+    .profil-dropdown {
+      right: -0.5rem;
+      min-width: 240px;
+    }
+
+    .badge-date {
+      display: none;
+    }
   }
 
   .marque {
@@ -337,7 +424,6 @@
     box-shadow: 0 8px 22px rgba(0,0,0,.14);
     font-weight: 700;
   }
-  .menu-item.actif .menu-icon { color: var(--vert-pharma); }
   .menu-item.actif::before {
     content: '';
     position: absolute;
@@ -603,7 +689,538 @@
       animation-duration: .01ms !important;
       transition-duration: .01ms !important;
     }
+    }
+    /* ============================================================
+    POPUP DE CONFIRMATION DE DÉCONNEXION
+    ============================================================ */
+
+  .modal-deconnexion {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .25s ease, visibility .25s ease;
+  }
+
+  .modal-deconnexion.modal-ouvert {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* Overlay */
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 30, 22, .55);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    cursor: pointer;
+  }
+
+  /* Boîte du modal */
+  .modal-boite {
+    position: relative;
+    background: #fff;
+    border-radius: 20px;
+    max-width: 440px;
+    width: 100%;
+    padding: 2.2rem 2rem 1.8rem;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .25);
+    transform: translateY(20px) scale(.95);
+    transition: transform .3s cubic-bezier(.2, .7, .3, 1);
+    overflow: hidden;
+  }
+
+  .modal-deconnexion.modal-ouvert .modal-boite {
+    transform: translateY(0) scale(1);
+  }
+
+  /* Bandeau rouge en haut */
+  .modal-boite::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #dc3545, #e57373);
+  }
+
+  /* Icône centrale */
+  .modal-icone {
+    position: relative;
+    width: 76px;
+    height: 76px;
+    margin: 0 auto 1.2rem;
+    display: grid;
+    place-items: center;
+    background: rgba(220, 53, 69, .1);
+    color: #dc3545;
+    border-radius: 50%;
+    font-size: 2rem;
+    animation: pulseIconeDeconnexion 2s ease-in-out infinite;
+  }
+
+  @keyframes pulseIconeDeconnexion {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, .4); }
+    50%      { box-shadow: 0 0 0 12px rgba(220, 53, 69, 0); }
+  }
+
+  .modal-icone-pulse {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 2px solid rgba(220, 53, 69, .3);
+    animation: pulseRingDeconnexion 2s ease-out infinite;
+  }
+
+  @keyframes pulseRingDeconnexion {
+    0%   { transform: scale(.9); opacity: 1; }
+    100% { transform: scale(1.4); opacity: 0; }
+  }
+
+  /* Titre et message */
+  .modal-titre {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--texte, #1e2a32);
+    margin: 0 0 .75rem;
+  }
+
+  .modal-message {
+    font-size: .9rem;
+    color: var(--texte-doux, #6b7c85);
+    line-height: 1.6;
+    margin-bottom: 1.6rem;
+  }
+
+  /* Actions */
+  .modal-actions {
+    display: flex;
+    gap: .75rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .modal-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .45rem;
+    padding: .75rem 1.5rem;
+    border-radius: 11px;
+    font-weight: 600;
+    font-size: .88rem;
+    cursor: pointer;
+    transition: transform .25s ease, box-shadow .25s ease,
+                background .25s ease, color .25s ease, border-color .25s ease;
+  }
+
+  .modal-btn-annuler {
+    background: #fff;
+    border: 1.5px solid var(--bordure, #e2e9ec);
+    color: var(--texte-doux, #6b7c85);
+  }
+
+  .modal-btn-annuler:hover {
+    background: #f8fafb;
+    border-color: #c8d8d2;
+    color: var(--texte, #1e2a32);
+    transform: translateY(-1px);
+  }
+
+  .modal-btn-confirmer {
+    background: linear-gradient(135deg, #dc3545, #e57373);
+    border: none;
+    color: #fff;
+    box-shadow: 0 6px 18px -6px rgba(220, 53, 69, .55);
+  }
+
+  .modal-btn-confirmer:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(220, 53, 69, .7);
+  }
+
+  .modal-btn-confirmer:disabled {
+    opacity: .75;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Spinner de chargement */
+  .modal-btn-confirmer .spin {
+    animation: spinIcon 1s linear infinite;
+  }
+
+  @keyframes spinIcon {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    .modal-boite { padding: 1.8rem 1.4rem 1.4rem; }
+    .modal-icone { width: 64px; height: 64px; font-size: 1.7rem; }
+    .modal-titre { font-size: 1.1rem; }
+    .modal-actions { flex-direction: column-reverse; }
+    .modal-btn { width: 100%; }
   }
 </style>
+{% include "partials/icones.html" %}
+{% with nom=request.resolver_match.url_name %}
+<div class="app" id="app">
+
+  <!-- ========== SIDEBAR ========== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="marque">
+      <span class="logo"><i class="bi bi-capsule-pill"></i></span>
+      <span class="marque-texte">Gestion Pharmacie</span>
+    </div>
+
+    <nav class="menu">
+      <!-- Section principale -->
+      <a href="{% url 'dashboard' %}" class="menu-item {% if nom == 'dashboard' %}actif{% endif %}">
+        <span class="menu-icon"><i class="bi bi-house-door"></i></span>
+        <span class="menu-texte">Accueil</span>
+      </a>
+      <a href="{% url 'liste_produit' %}" class="menu-item {% if nom == 'liste_produit' %}actif{% endif %}">
+        <span class="menu-icon"><i class="bi bi-box-seam"></i></span>
+        <span class="menu-texte">Produits</span>
+      </a>
+
+      <!-- Label GESTION -->
+      <p class="menu-label">GESTION</p>
+
+      <li class="nav-item">
+        <a href="{% url 'liste_mouvements' %}" class="menu-item {% if nom == 'liste_mouvements' %}actif{% endif %}">
+            <i class="bi bi-arrow-left-right"></i>
+            <span>Mouvements de stock</span>
+        </a>
+      </li>
+      <a href="{% url 'liste_lots' %}" class="menu-item {% if nom == 'liste_lots' %}actif{% endif %}">
+        <span class="menu-icon"><i class="bi bi-layers"></i></span>
+        <span class="menu-texte">Gestion des lots</span>
+      </a>
+      <a href="{% url 'alertes' %}" class="menu-item {% if nom == 'alertes' %}actif{% endif %}">
+        <span class="menu-icon"><i class="bi bi-bell"></i></span>
+        <span class="menu-texte">Alertes</span>
+      </a>
+      <a href="{% url 'liste_ventes' %}" class="menu-item {% if nom == 'liste_ventes' %}actif{% endif %}">
+        <span class="menu-icon"><i class="bi bi-graph-up-arrow"></i></span>
+        <span class="menu-texte">Historique des ventes</span>
+      </a>
+      <a href="{% url 'liste_fournisseurs' %}" class="menu-item {% if nom == 'liste_fournisseurs' %}actif{% endif %}">
+        <span class="menu-icon"><i class="bi bi-truck"></i></span>
+        <span class="menu-texte">Fournisseurs</span>
+      </a>
+      <a href="{% url 'liste_clients' %}" class="menu-item {% if nom == 'liste_clients' %}actif{% endif %}">
+        <span class="menu-icon"><i class="bi bi-people"></i></span>
+        <span class="menu-texte">Clients</span>
+      </a>
+
+      {% if user.is_superuser %}
+        <p class="menu-label">ADMINISTRATION</p>
+        <a href="{% url 'utilisateurs_liste' %}" class="menu-item {% if nom == 'utilisateurs_liste' or nom == 'utilisateur_creer' or nom == 'utilisateur_modifier' or nom == 'utilisateur_motdepasse' %}actif{% endif %}">
+          <span class="menu-icon"><i class="bi bi-person-gear"></i></span>
+          <span class="menu-texte">Utilisateurs</span>
+        </a>
+      {% endif %}
+    </nav>
+  </aside>
+
+  <!-- ========== VOILE (overlay mobile) ========== -->
+  <div class="voile" id="voile"></div>
+
+  <!-- ========== CONTENU PRINCIPAL ========== -->
+  <div class="main-wrapper">
+    <header class="topbar">
+      <button type="button" class="burger" id="burger" aria-label="Ouvrir le menu">
+        <span></span><span></span><span></span>
+      </button>
+
+      <h1 class="topbar-titre">GESTION PHARMACIE</h1>
+
+      <div class="topbar-actions">
+        <!-- ========== PROFIL + MENU DÉROULANT ========== -->
+        <div class="profil-menu" id="profil-menu">
+          <button type="button" class="profil-btn" id="profil-btn" aria-haspopup="true" aria-expanded="false">
+            <span class="avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+            <span class="profil-infos">
+              <span class="profil-nom">{{ user.get_full_name|default:user.username }}</span>
+              <span class="profil-role">{% if user.is_superuser %}Propriétaire{% else %}Vendeur{% endif %}</span>
+            </span>
+            <i class="bi bi-chevron-down chevron"></i>
+          </button>
+
+          <div class="profil-dropdown" id="profil-dropdown" role="menu">
+            <div class="dropdown-header">
+              <div class="avatar avatar-grand">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
+              <div>
+                <div class="dropdown-nom">{{ user.get_full_name|default:user.username }}</div>
+                <div class="dropdown-email">{{ user.email|default:user.username }}</div>
+              </div>
+            </div>
+
+            <div class="dropdown-divider"></div>
+
+            <a href="{% url 'mot_de_passe' %}" class="dropdown-item" role="menuitem">
+              <span class="dropdown-icon"><i class="bi bi-key"></i></span>
+              <span class="dropdown-texte">Mon mot de passe</span>
+            </a>
+
+            <form method="post" action="{% url 'deconnection' %}" class="dropdown-form" id="form-deconnexion">
+              {% csrf_token %}
+              <button type="button" class="dropdown-item dropdown-danger" id="btn-deconnexion" role="menuitem">
+                <span class="dropdown-icon"><i class="bi bi-box-arrow-right"></i></span>
+                <span class="dropdown-texte">Déconnexion</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="contenu">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alerte alerte-{{ message.tags }} fade-in">
+            <i class="bi bi-info-circle-fill"></i> {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      {% block content %}
+      {% endblock %}
+
+    </main>
+  </div>
+    <!-- Modal d'exportation -->
+    <div class="modal fade" id="modalExporter" tabindex="-1"
+        aria-labelledby="modalExporterLabel" aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content border-0 shadow">
+
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalExporterLabel">
+                        <i class="bi bi-download text-success"></i>
+                        Exporter les données
+                    </h5>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Fermer"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <p class="text-muted">
+                        Choisissez le format dans lequel vous souhaitez
+                        exporter les données de votre pharmacie.
+                    </p>
+
+                    <div class="border rounded p-3 d-flex align-items-center gap-3">
+
+                        <div class="text-success fs-1">
+                            <i class="bi bi-file-earmark-excel"></i>
+                        </div>
+
+                        <div class="flex-grow-1">
+                            <h6 class="fw-bold mb-1">Excel (.xlsx)</h6>
+                            <small class="text-muted">
+                                Produits, stocks, ventes et mouvements.
+                            </small>
+                        </div>
+
+                        <a href="{% url 'exporter_dashboard_excel' %}"
+                          class="btn btn-success">
+                            Exporter
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+  <!-- ========== POPUP DE CONFIRMATION DE DÉCONNEXION ========== -->
+<div class="modal-deconnexion" id="modal-deconnexion" role="dialog" aria-modal="true" aria-labelledby="modal-titre" aria-hidden="true">
+  <div class="modal-overlay" id="modal-overlay"></div>
+  <div class="modal-boite">
+    <div class="modal-icone">
+      <i class="bi bi-box-arrow-right"></i>
+      <span class="modal-icone-pulse"></span>
+    </div>
+
+    <h3 class="modal-titre" id="modal-titre">Se déconnecter ?</h3>
+
+    <p class="modal-message">
+      Voulez-vous vraiment vous déconnecter de votre session ?
+      Vous devrez saisir à nouveau vos identifiants pour accéder à l'application.
+    </p>
+
+    <div class="modal-actions">
+      <button type="button" class="modal-btn modal-btn-annuler" id="modal-annuler">
+        <i class="bi bi-x-lg"></i> Annuler
+      </button>
+      <button type="button" class="modal-btn modal-btn-confirmer" id="modal-confirmer">
+        <i class="bi bi-box-arrow-right"></i> Se déconnecter
+      </button>
+    </div>
+  </div>
+</div>
+{% endwith %}
+
+<!-- ========== SCRIPTS ========== -->
+<script>
+  (function () {
+    'use strict';
+
+    /* ============================================
+       1. MENU HAMBURGER (mobile)
+       ============================================ */
+    const app    = document.getElementById('app');
+    const burger = document.getElementById('burger');
+    const voile  = document.getElementById('voile');
+
+    function toggleMenu() {
+      app.classList.toggle('menu-ouvert');
+      document.body.classList.toggle('menu-actif', app.classList.contains('menu-ouvert'));
+    }
+    function closeMenu() {
+      app.classList.remove('menu-ouvert');
+      document.body.classList.remove('menu-actif');
+    }
+
+    if (burger) burger.addEventListener('click', toggleMenu);
+    if (voile)  voile.addEventListener('click', closeMenu);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeMenu();
+    });
+
+    /* ============================================
+       2. MENU DÉROULANT DU PROFIL
+       ============================================ */
+    const profilMenu = document.getElementById('profil-menu');
+    const profilBtn  = document.getElementById('profil-btn');
+    const profilDrop = document.getElementById('profil-dropdown');
+
+    if (profilBtn && profilDrop && profilMenu) {
+      // Ouvrir / fermer au clic
+      profilBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const ouvert = profilMenu.classList.toggle('ouvert');
+        profilBtn.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+      });
+
+      // Fermer en cliquant ailleurs
+      document.addEventListener('click', function (e) {
+        if (!profilMenu.contains(e.target)) {
+          profilMenu.classList.remove('ouvert');
+          profilBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      // Fermer avec Échap
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && profilMenu.classList.contains('ouvert')) {
+          profilMenu.classList.remove('ouvert');
+          profilBtn.setAttribute('aria-expanded', 'false');
+          profilBtn.focus();
+        }
+      });
+    }
+
+    /* ============================================
+       3. ANIMATIONS D'APPARITION
+       ============================================ */
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('apparait');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    document.querySelectorAll('.carte, .card, .alerte, .stat, .bloc, .fade-in').forEach((el) => {
+      el.classList.add('a-animer');
+      observer.observe(el);
+    });
+
+    document.querySelectorAll('table tbody tr').forEach((tr) => {
+      tr.addEventListener('mouseenter', () => tr.classList.add('survol'));
+      tr.addEventListener('mouseleave', () => tr.classList.remove('survol'));
+    });
+        /* ============================================
+       4. POPUP DE CONFIRMATION DE DÉCONNEXION
+       ============================================ */
+    const btnDeconnexion  = document.getElementById('btn-deconnexion');
+    const formDeconnexion = document.getElementById('form-deconnexion');
+    const modal           = document.getElementById('modal-deconnexion');
+    const modalOverlay    = document.getElementById('modal-overlay');
+    const modalAnnuler    = document.getElementById('modal-annuler');
+    const modalConfirmer  = document.getElementById('modal-confirmer');
+
+    function ouvrirModal() {
+      modal.classList.add('modal-ouvert');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      // Focus sur le bouton "Annuler" par sécurité
+      setTimeout(() => modalAnnuler.focus(), 150);
+    }
+
+    function fermerModal() {
+      modal.classList.remove('modal-ouvert');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      // Restituer le focus sur le bouton de déconnexion
+      if (btnDeconnexion) btnDeconnexion.focus();
+    }
+
+    if (btnDeconnexion && modal) {
+      // Ouvrir au clic sur "Déconnexion"
+      btnDeconnexion.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        // Fermer le dropdown profil
+        if (profilMenu) profilMenu.classList.remove('ouvert');
+        ouvrirModal();
+      });
+
+      // Fermer en cliquant sur l'overlay
+      modalOverlay.addEventListener('click', fermerModal);
+
+      // Fermer avec "Annuler"
+      modalAnnuler.addEventListener('click', fermerModal);
+
+      // Confirmer : soumettre le formulaire
+      modalConfirmer.addEventListener('click', function () {
+        modalConfirmer.classList.add('chargement');
+        modalConfirmer.disabled = true;
+        modalConfirmer.querySelector('i').className = 'bi bi-arrow-repeat spin';
+        formDeconnexion.submit();
+      });
+
+      // Fermer avec Échap
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal.classList.contains('modal-ouvert')) {
+          fermerModal();
+        }
+      });
+    }
+
+  })();
+</script>
+
 </body>
 </html>
