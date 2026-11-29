@@ -221,7 +221,6 @@
                         <th>Client</th>
                         <th>Vendeur</th>
                         <th>Date</th>
-                        <th>Mode de paiement</th>
                         <th class="text-end pe-3">Total</th>
                     </tr>
                 </thead>
@@ -241,21 +240,6 @@
                         </td>
                         <td>{{ vente.vendeur.get_full_name|default:vente.vendeur.username }}</td>
                         <td class="text-muted">{{ vente.date|date:"d/m/Y H:i" }}</td>
-                        <td>
-                            {% if vente.mode_paiement == 'cash' %}
-                                <span class="badge-paiement badge-cash">
-                                    <i class="bi bi-cash"></i> Espèces
-                                </span>
-                            {% elif vente.mode_paiement == 'mobile' %}
-                                <span class="badge-paiement badge-mobile">
-                                    <i class="bi bi-phone"></i> Mobile Money
-                                </span>
-                            {% else %}
-                                <span class="badge-paiement badge-carte">
-                                    <i class="bi bi-credit-card"></i> Carte
-                                </span>
-                            {% endif %}
-                        </td>
                         <td class="fw-bold text-end pe-3">{{ vente.total|floatformat:2 }}</td>
                     </tr>
                     {% empty %}

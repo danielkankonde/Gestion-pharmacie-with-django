@@ -211,7 +211,7 @@
                         <!-- Actions -->
                         <td class="text-end pe-3">
                             <div class="actions-cell">
-                                <a href="" class="btn-action btn-action-voir" title="Voir">
+                                <a href="{% url 'detail_produit' produit.pk %}" class="btn-action btn-action-voir" title="Voir">
                                     <i class="bi bi-eye"></i>
                                 </a>
                                 <a href="{% url 'modifier' produit.pk %}" class="btn-action btn-action-modifier" title="Modifier">

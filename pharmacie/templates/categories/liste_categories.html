@@ -1,0 +1,427 @@
+{% extends 'base_app.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid categories-page">
+
+    <!-- ========== EN-TÊTE ========== -->
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4 entete-categories">
+        <div>
+            <h2 class="fw-bold mb-1 titre-page">
+                <i class="bi bi-bookmarks-fill text-success"></i> Gestion des catégories
+            </h2>
+            <p class="text-muted mb-0">
+                Gérez les catégories de vos médicaments.
+            </p>
+        </div>
+
+        <a href="{% url 'ajouter_categorie' %}" class="btn-nouveau">
+            <i class="bi bi-plus-lg"></i>
+            <span>Ajouter une catégorie</span>
+        </a>
+    </div>
+
+    <!-- ========== MESSAGES ========== -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alerte-form alerte-{{ message.tags }} mb-3">
+                <i class="bi bi-info-circle-fill"></i>
+                <div>{{ message }}</div>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- ========== MINI STATISTIQUES ========== -->
+    <div class="row g-3 mb-4 stats-categories">
+        <div class="col-12 col-md-6">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-vert">
+                    <i class="bi bi-bookmarks"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value">{{ categories|length }}</div>
+                    <div class="mini-stat-label">Catégories enregistrées</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="mini-stat">
+                <div class="mini-stat-icon icone-bleu">
+                    <i class="bi bi-capsule"></i>
+                </div>
+                <div>
+                    <div class="mini-stat-value">
+                        {{ nombre_produits }}
+                    </div>
+                    <div class="mini-stat-label">Médicaments associés</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== RECHERCHE ========== -->
+    <div class="barre-recherche mb-4">
+        <div class="recherche-wrap">
+            <i class="bi bi-search"></i>
+            <input type="text" id="recherche-categorie" placeholder="Rechercher une catégorie…" autocomplete="off">
+            <button type="button" id="btn-effacer-categorie" class="btn-effacer" title="Effacer">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========== TABLEAU ========== -->
+    <div class="data-card">
+        <div class="data-card-header">
+            <div>
+                <h5 class="data-card-titre">
+                    <i class="bi bi-list-ul text-success"></i> Liste des catégories
+                </h5>
+                <small class="data-card-sub">
+                    <span id="compteur-categories">{{ categories|length }}</span> catégorie(s) au total
+                </small>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="table-categories">
+                <thead>
+                    <tr>
+                        <th class="px-3">#</th>
+                        <th>Catégorie</th>
+                        <th class="text-end pe-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tbody-categories">
+                    {% for categorie in categories %}
+                    <tr class="ligne-categorie"
+                        data-recherche="{{ categorie.name|lower }}"
+                        data-produits="{{ categorie.produits.count|default:'0' }}">
+                        <td class="px-3 text-muted fw-semibold">{{ forloop.counter }}</td>
+
+                        <td>
+                            <div class="categorie-cell">
+                                <div class="categorie-avatar">
+                                    <i class="bi bi-bookmark-fill"></i>
+                                </div>
+                                <div>
+                                    <div class="categorie-nom">{{ categorie.name }}</div>
+                                    <small class="categorie-sub">
+                                        {{ categorie.produits.count|default:"0" }} médicament{{ categorie.produits.count|default:"0"|pluralize }}
+                                    </small>
+                                </div>
+                            </div>
+                        </td>
+
+                        <td class="text-end pe-3">
+                            <div class="actions-cell">
+                                <a href="{% url 'modifier_categorie' categorie.pk %}" class="btn-action btn-action-voir" title="Modifier">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% if request.user.is_superuser %}
+                                <form method="POST"
+                                      action="{% url 'supprimer_categorie' categorie.pk %}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Voulez-vous vraiment supprimer cette catégorie ?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-action btn-action-supprimer" title="Supprimer">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center py-5">
+                            <div class="etat-vide">
+                                <div class="etat-vide-icon">
+                                    <i class="bi bi-folder2-open"></i>
+                                </div>
+                                <h5>Aucune catégorie enregistrée</h5>
+                                <p class="mb-3">Commencez par ajouter votre première catégorie.</p>
+                                <a href="{% url 'ajouter_categorie' %}" class="btn-nouveau">
+                                    <i class="bi bi-plus-lg"></i> Ajouter une catégorie
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="aucun-resultat" id="aucun-resultat-categorie" style="display:none">
+                <i class="bi bi-search"></i>
+                <p class="mb-0">Aucune catégorie ne correspond à votre recherche.</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    /* ---------- Animation d'apparition ---------- */
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('apparait');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.entete-categories, .mini-stat, .barre-recherche, .data-card').forEach((el) => {
+      el.classList.add('a-animer');
+      observer.observe(el);
+    });
+
+    /* ---------- Statistiques ---------- */
+    const lignes = document.querySelectorAll('.ligne-categorie');
+    let totalProduits = 0;
+
+    lignes.forEach((ligne) => {
+      totalProduits += parseInt(ligne.dataset.produits, 10) || 0;
+    });
+
+    function animerCompteur(el, cible) {
+      let actuel = 0;
+      const duree = 700;
+      const debut = performance.now();
+      const step = (now) => {
+        const progression = Math.min((now - debut) / duree, 1);
+        const easeOut = 1 - Math.pow(1 - progression, 3);
+        el.textContent = Math.round(cible * easeOut);
+        if (progression < 1) requestAnimationFrame(step);
+        else el.textContent = cible;
+      };
+      requestAnimationFrame(step);
+    }
+    animerCompteur(document.getElementById('stat-produits'), totalProduits);
+
+    /* ---------- Recherche ---------- */
+    const input = document.getElementById('recherche-categorie');
+    const btnEffacer = document.getElementById('btn-effacer-categorie');
+    const compteur = document.getElementById('compteur-categories');
+    const aucun = document.getElementById('aucun-resultat-categorie');
+
+    input.addEventListener('input', function () {
+      const q = this.value.trim().toLowerCase();
+      btnEffacer.style.display = q ? 'flex' : 'none';
+      let visibles = 0;
+
+      lignes.forEach((ligne) => {
+        const match = !q || ligne.dataset.recherche.includes(q);
+        ligne.style.display = match ? '' : 'none';
+        if (match) visibles++;
+      });
+
+      compteur.textContent = visibles;
+      aucun.style.display = visibles === 0 && lignes.length > 0 ? 'block' : 'none';
+    });
+
+    btnEffacer.addEventListener('click', function () {
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+      input.focus();
+    });
+
+    lignes.forEach((tr) => {
+      tr.addEventListener('mouseenter', () => tr.classList.add('survol'));
+      tr.addEventListener('mouseleave', () => tr.classList.remove('survol'));
+    });
+
+  })();
+</script>
+
+<style>
+  .categories-page {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --bordure     : #e2e9ec;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --ombre       : 0 4px 20px rgba(0,0,0,.06);
+    --transition  : .3s cubic-bezier(.4,0,.2,1);
+  }
+
+  .entete-categories .titre-page {
+    color: var(--vert-fonce);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .btn-nouveau {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .7rem 1.4rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff; border: none; border-radius: 11px;
+    font-weight: 600; font-size: .9rem; text-decoration: none;
+    box-shadow: 0 6px 18px -6px rgba(26,127,90,.55);
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .btn-nouveau:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(42,168,118,.65);
+    color: #fff;
+  }
+
+  .alerte-form {
+    display: flex; gap: .7rem; padding: .9rem 1.1rem;
+    border-radius: 12px; margin-bottom: 1rem; font-size: .88rem;
+    border-left: 4px solid; animation: slideIn .35s ease;
+  }
+  .alerte-form i { font-size: 1.1rem; flex-shrink: 0; margin-top: .1rem; }
+  .alerte-success { background: #e6f7f0; color: #0e5c3f; border-color: var(--vert-pharma); }
+  .alerte-error   { background: #fdecec; color: #a52a2a; border-color: #dc3545; }
+  .alerte-warning { background: #fff7e6; color: #8a6100; border-color: #e6a700; }
+  .alerte-info    { background: #e6f1fb; color: #0b4a7a; border-color: #2a7fc0; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-12px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .mini-stat {
+    display: flex; align-items: center; gap: .9rem;
+    background: #fff; border: 1px solid var(--bordure);
+    border-radius: 14px; padding: 1rem 1.15rem;
+    box-shadow: var(--ombre); height: 100%;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .mini-stat:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(26,127,90,.12); }
+  .mini-stat-icon {
+    width: 44px; height: 44px; display: grid; place-items: center;
+    border-radius: 12px; font-size: 1.25rem; flex-shrink: 0;
+    transition: transform var(--transition);
+  }
+  .mini-stat:hover .mini-stat-icon { transform: scale(1.1) rotate(-4deg); }
+  .icone-vert { background: rgba(26,127,90,.1); color: var(--vert-pharma); }
+  .icone-bleu { background: rgba(13,110,253,.1); color: #0d6efd; }
+  .mini-stat-value { font-size: 1.3rem; font-weight: 800; color: var(--texte); line-height: 1.1; }
+  .mini-stat-label { font-size: .76rem; color: var(--texte-doux); font-weight: 500; }
+
+  .recherche-wrap { position: relative; max-width: 480px; }
+  .recherche-wrap > i {
+    position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
+    color: var(--texte-doux); pointer-events: none;
+  }
+  .recherche-wrap input {
+    width: 100%; padding: .8rem 2.8rem .8rem 2.7rem;
+    border: 1.6px solid var(--bordure); border-radius: 11px;
+    font-size: .9rem; background: #fff; outline: none;
+    transition: border-color var(--transition), box-shadow var(--transition);
+  }
+  .recherche-wrap input:focus {
+    border-color: var(--vert-pharma);
+    box-shadow: 0 0 0 4px rgba(26,127,90,.12);
+  }
+  .btn-effacer {
+    position: absolute; right: .55rem; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px; display: none;
+    align-items: center; justify-content: center;
+    border: none; background: #f0f3f5; color: var(--texte-doux);
+    border-radius: 50%; cursor: pointer;
+    transition: background var(--transition), color var(--transition);
+  }
+  .btn-effacer:hover { background: #fdecec; color: #dc3545; }
+
+  .data-card {
+    background: #fff; border-radius: 16px; border: 1px solid var(--bordure);
+    box-shadow: var(--ombre); overflow: hidden;
+    transition: box-shadow var(--transition);
+  }
+  .data-card:hover { box-shadow: 0 10px 28px rgba(0,0,0,.08); }
+  .data-card-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 1.15rem 1.4rem; border-bottom: 1px solid var(--bordure);
+    background: linear-gradient(180deg, #fbfdfc, #fff);
+  }
+  .data-card-titre {
+    font-size: 1rem; font-weight: 700; margin: 0 0 .2rem;
+    color: var(--vert-fonce); display: flex; align-items: center; gap: .5rem;
+  }
+  .data-card-sub { font-size: .78rem; color: #8a9aa3; }
+
+  #table-categories thead th {
+    background: #f8fafb; color: #4a5b64; font-weight: 600;
+    font-size: .74rem; text-transform: uppercase; letter-spacing: .05em;
+    padding: .8rem 1rem; text-align: left; border-bottom: 1px solid var(--bordure);
+  }
+  #table-categories tbody td {
+    padding: .85rem 1rem; font-size: .88rem;
+    border-bottom: 1px solid #f1f4f6; color: var(--texte);
+    vertical-align: middle; transition: background var(--transition);
+  }
+  #table-categories tbody tr { transition: background var(--transition); }
+  #table-categories tbody tr:hover td { background: #f4fbf8; }
+  #table-categories tbody tr:last-child td { border-bottom: none; }
+
+  .categorie-cell { display: flex; align-items: center; gap: .75rem; }
+  .categorie-avatar {
+    width: 40px; height: 40px; display: grid; place-items: center;
+    border-radius: 10px; font-size: 1rem;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, var(--vert-clair), #d4efe5);
+    color: var(--vert-fonce);
+    box-shadow: 0 2px 8px rgba(26,127,90,.12);
+    transition: transform var(--transition);
+  }
+  .ligne-categorie:hover .categorie-avatar {
+    transform: scale(1.08) rotate(-4deg);
+  }
+  .categorie-nom { font-weight: 600; font-size: .9rem; line-height: 1.2; }
+  .categorie-sub { font-size: .74rem; color: var(--texte-doux); }
+
+  .actions-cell { display: inline-flex; gap: .4rem; align-items: center; }
+  .btn-action {
+    width: 34px; height: 34px; display: grid; place-items: center;
+    border-radius: 9px; font-size: .92rem; text-decoration: none;
+    border: none; cursor: pointer;
+    transition: background var(--transition), color var(--transition), transform var(--transition);
+  }
+  .btn-action-voir { background: rgba(13,110,253,.08); color: #0d6efd; }
+  .btn-action-voir:hover {
+    background: #0d6efd; color: #fff;
+    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(13,110,253,.35);
+  }
+  .btn-action-supprimer { background: rgba(220,53,69,.08); color: #dc3545; }
+  .btn-action-supprimer:hover {
+    background: #dc3545; color: #fff;
+    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(220,53,69,.35);
+  }
+
+  .etat-vide { padding: 1rem; }
+  .etat-vide-icon {
+    width: 72px; height: 72px; margin: 0 auto 1rem;
+    display: grid; place-items: center;
+    background: var(--vert-clair); color: var(--vert-pharma);
+    border-radius: 50%; font-size: 2rem;
+  }
+  .etat-vide h5 { font-weight: 700; color: var(--texte); }
+  .etat-vide p { color: var(--texte-doux); }
+
+  .aucun-resultat {
+    padding: 3rem 1rem; text-align: center; color: var(--texte-doux);
+  }
+  .aucun-resultat i {
+    font-size: 2.2rem; color: #c8d8d2;
+    display: block; margin-bottom: .6rem;
+  }
+
+  .a-animer { opacity: 0; transform: translateY(18px); transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.3,1); }
+  .a-animer.apparait { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 767.98px) {
+    .mini-stat { padding: .85rem; gap: .7rem; }
+    .mini-stat-icon { width: 38px; height: 38px; font-size: 1.05rem; }
+    .mini-stat-value { font-size: 1.1rem; }
+    #table-categories thead th { font-size: .68rem; padding: .6rem .7rem; }
+    #table-categories tbody td { font-size: .82rem; padding: .65rem .7rem; }
+    .categorie-avatar { width: 34px; height: 34px; font-size: .85rem; }
+  }
+</style>
+
+{% endblock %}
