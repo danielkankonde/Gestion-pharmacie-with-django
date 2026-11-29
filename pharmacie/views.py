@@ -45,6 +45,9 @@ from django.utils import timezone
 from django.db.models import Sum
 from django.core.exceptions import ValidationError
 
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.views.decorators.http import require_POST
+
 # Seuil de prévention pour l'expiration des lots
 SEUIL_PEREMPTION_JOURS = 30
 
@@ -545,8 +548,6 @@ class AjoutProduits(LoginRequiredMixin, CreateView):
     template_name = 'ajout_produit.html'
     #rediriger vers la page d'accueil
     success_url = reverse_lazy('liste_produit')
-    
-    
 class modifier(LoginRequiredMixin, UpdateView):
     #utilisation du modèle
     model = Produit
@@ -558,6 +559,44 @@ class modifier(LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy('home')
 
 @login_required(login_url='login')
+def detail_produit(request, pk):
+
+    produit = get_object_or_404(
+        Produit.objects.select_related('categorie'),
+        pk=pk
+    )
+
+    # Tous les lots du médicament, du plus proche au plus lointain
+    lots = produit.lots.select_related('fournisseur').order_by(
+        'date_expiration', 'id'
+    )
+
+    aujourd_hui = timezone.localdate()
+
+    # Séparer les lots encore valides des lots périmés
+    lots_valides = lots.filter(date_expiration__gte=aujourd_hui)
+    lots_perimes = lots.filter(date_expiration__lt=aujourd_hui)
+
+    # Calculer le stock périmé
+    stock_perime = lots_perimes.aggregate(
+        total=Sum('quantite')
+    )['total'] or 0
+
+    # Calculer le stock physique total
+    stock_physique = lots.aggregate(
+        total=Sum('quantite')
+    )['total'] or 0
+
+    return render(request, 'produits/detail_produit.html', {
+        'produit': produit,
+        'lots_valides': lots_valides,
+        'lots_perimes': lots_perimes,
+        'stock_perime': stock_perime,
+        'stock_physique': stock_physique,
+        'aujourd_hui': aujourd_hui,
+    })
+
+@login_required(login_url='login')
 def delete(request, id):
     if request == "POST":
         produit = get_object_or_404(Produit, id=id)
@@ -565,6 +604,86 @@ def delete(request, id):
         return JsonResponse({'success': True, 'message':"Le produit à été supprimer avec succès"})
     return JsonResponse({'success': False, 'message': "Methode non autorisée"})
 
+@login_required(login_url='login')
+def liste_categories(request):
+    categories = Categorie.objects.all()
+
+    # Calculer le nombre de médicaments associés à chaque catégorie
+    for categorie in categories:
+        categorie.nombre_produits = categorie.produit_set.count()
+
+    # Calculer le nombre total de médicaments
+    nombre_produits = Produit.objects.count()
+
+    return render(request, 'categories/liste_categories.html', {
+        'categories': categories,
+        'nombre_produits': nombre_produits,
+    })
+
+@login_required(login_url='login')
+def ajouter_categorie(request):
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+
+        if not name:
+            messages.error(request, "Le nom de la catégorie est obligatoire.")
+
+        elif Categorie.objects.filter(name__iexact=name).exists():
+            messages.error(request, "Cette catégorie existe déjà.")
+
+        else:
+            Categorie.objects.create(name=name)
+            messages.success(request, "Catégorie ajoutée avec succès.")
+            return redirect('liste_categories')
+
+    return render(request, 'categories/formulaire.html', {
+        'titre': 'Ajouter une catégorie'
+    })
+
+@login_required(login_url='login')
+def modifier_categorie(request, pk):
+    categorie = get_object_or_404(Categorie, pk=pk)
+
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+
+        if not name:
+            messages.error(request, "Le nom de la catégorie est obligatoire.")
+
+        elif Categorie.objects.filter(
+            name__iexact=name
+        ).exclude(pk=categorie.pk).exists():
+            messages.error(request, "Cette catégorie existe déjà.")
+
+        else:
+            categorie.name = name
+            categorie.save()
+            messages.success(request, "Catégorie modifiée avec succès.")
+            return redirect('liste_categories')
+
+    return render(request, 'categories/formulaire.html', {
+        'categorie': categorie,
+        'titre': 'Modifier une catégorie'
+    })
+
+@login_required(login_url='login')
+@user_passes_test(lambda user: user.is_superuser, login_url='dashboard')
+@require_POST
+def supprimer_categorie(request, pk):
+    categorie = get_object_or_404(Categorie, pk=pk)
+
+    try:
+        categorie.delete()
+        messages.success(request, "Catégorie supprimée avec succès.")
+
+    except Exception:
+        messages.error(
+            request,
+            "Impossible de supprimer cette catégorie : "
+            "elle est peut-être associée à des médicaments."
+        )
+
+    return redirect('liste_categories')
 # =========================================================
 # FOURNISSEURS
 # =========================================================

@@ -1,0 +1,664 @@
+{% extends 'base_app.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid detail-produit-page">
+
+    <!-- ========== EN-TÊTE ========== -->
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4 entete-detail">
+        <div>
+            <a href="{% url 'liste_produit' %}" class="btn-retour">
+                <i class="bi bi-arrow-left"></i> Retour aux médicaments
+            </a>
+            <h2 class="fw-bold mt-3 mb-1 titre-page">
+                <i class="bi bi-capsule text-success"></i> {{ produit.name }}
+            </h2>
+            <p class="text-muted mb-0">
+                Fiche détaillée du médicament
+            </p>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{% url 'modifier' produit.pk %}" class="btn-modifier">
+                <i class="bi bi-pencil"></i> Modifier
+            </a>
+        </div>
+    </div>
+
+    <!-- ========== CONTENU ========== -->
+    <div class="row g-4">
+
+        <!-- ========== CARTE VISUELLE (gauche) ========== -->
+        <div class="col-lg-4">
+            <div class="carte-produit-visuelle">
+
+                <!-- Image / fallback -->
+                <div class="produit-image-wrap">
+                    {% if produit.image %}
+                        <img src="{{ produit.image.url }}"
+                             alt="{{ produit.name }}"
+                             class="produit-image">
+                    {% else %}
+                        <div class="produit-image-fallback">
+                            <i class="bi bi-capsule-pill"></i>
+                            <span>{{ produit.name|first|upper }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Info principale -->
+                <div class="produit-titre-wrap">
+                    <h3 class="produit-titre">{{ produit.name }}</h3>
+                    <p class="produit-soustitre">
+                        {{ produit.dosage|default:"—" }} · {{ produit.forme|default:"—" }}
+                    </p>
+
+                    <!-- Statut actif -->
+                    {% if produit.actif %}
+                        <span class="badge-statut-produit badge-actif">
+                            <span class="point"></span> Actif
+                        </span>
+                    {% else %}
+                        <span class="badge-statut-produit badge-inactif">
+                            <span class="point"></span> Inactif
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- Prix mis en avant -->
+                <div class="prix-box">
+                    <div class="prix-label">Prix de vente</div>
+                    <div class="prix-valeur">
+                        {{ produit.prix_vente|floatformat:2 }}
+                        <span class="prix-devise">CDF</span>
+                    </div>
+                </div>
+
+                <!-- Indicateurs rapides -->
+                <div class="indicateurs-rapides">
+                    <div class="indicateur">
+                        <div class="indicateur-icon icone-vert">
+                            <i class="bi bi-box-seam"></i>
+                        </div>
+                        <div class="indicateur-body">
+                            <div class="indicateur-label">Stock</div>
+                            <div class="indicateur-value">{{ produit.stock_total|default:"0" }} u.</div>
+                        </div>
+                    </div>
+                    <div class="indicateur">
+                        <div class="indicateur-icon icone-orange">
+                            <i class="bi bi-exclamation-triangle"></i>
+                        </div>
+                        <div class="indicateur-body">
+                            <div class="indicateur-label">Seuil alerte</div>
+                            <div class="indicateur-value">{{ produit.seuil_alerte }} u.</div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if produit.sous_ordonnance %}
+                <div class="alerte-ordonnance">
+                    <i class="bi bi-prescription2"></i>
+                    <div>
+                        <strong>Vente sur ordonnance</strong>
+                        <div class="small">Ce médicament nécessite une prescription médicale.</div>
+                    </div>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- ========== INFORMATIONS DÉTAILLÉES (droite) ========== -->
+        <div class="col-lg-8">
+            <div class="carte-infos">
+
+                <div class="carte-infos-header">
+                    <div class="carte-infos-icon">
+                        <i class="bi bi-info-circle-fill"></i>
+                    </div>
+                    <div>
+                        <h5 class="carte-infos-titre">Informations du médicament</h5>
+                        <small class="carte-infos-sub">
+                            Détails complets du produit enregistré.
+                        </small>
+                    </div>
+                </div>
+
+                <div class="carte-infos-body">
+
+                    <!-- Section : Identification -->
+                    <div class="info-section">
+                        <h6 class="info-section-titre">
+                            <i class="bi bi-tag"></i> Identification
+                        </h6>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">Nom commercial</div>
+                                <div class="info-value">{{ produit.name }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">DCI</div>
+                                <div class="info-value">{{ produit.dci|default:"Non renseignée" }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Dosage</div>
+                                <div class="info-value">{{ produit.dosage|default:"Non renseigné" }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Forme</div>
+                                <div class="info-value">{{ produit.forme|default:"Non renseignée" }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Catégorie</div>
+                                <div class="info-value">
+                                    <span class="tag-categorie">
+                                        <i class="bi bi-bookmark"></i>
+                                        {{ produit.categorie.name }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Code-barres</div>
+                                <div class="info-value">
+                                    {% if produit.code_barres %}
+                                        <span class="tag-code">{{ produit.code_barres }}</span>
+                                    {% else %}
+                                        <span class="text-muted fst-italic">Non renseigné</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section : Vente et stock -->
+                    <div class="info-section">
+                        <h6 class="info-section-titre">
+                            <i class="bi bi-cash-coin"></i> Vente et stock
+                        </h6>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">Prix de vente</div>
+                                <div class="info-value info-value-vert">
+                                    {{ produit.prix_vente|floatformat:2 }} CDF
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Seuil d'alerte</div>
+                                <div class="info-value">{{ produit.seuil_alerte }} unités</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Sur ordonnance</div>
+                                <div class="info-value">
+                                    {% if produit.sous_ordonnance %}
+                                        <span class="tag-oui">
+                                            <i class="bi bi-check-circle-fill"></i> Oui
+                                        </span>
+                                    {% else %}
+                                        <span class="tag-non">
+                                            <i class="bi bi-x-circle-fill"></i> Non
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Statut</div>
+                                <div class="info-value">
+                                    {% if produit.actif %}
+                                        <span class="tag-actif"><i class="bi bi-check-circle-fill"></i> Actif</span>
+                                    {% else %}
+                                        <span class="tag-inactif"><i class="bi bi-pause-circle-fill"></i> Inactif</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section : Description -->
+                    <div class="info-section">
+                        <h6 class="info-section-titre">
+                            <i class="bi bi-file-text"></i> Description
+                        </h6>
+                        <div class="info-description">
+                            {{ produit.description|default:"Aucune description enregistrée."|linebreaksbr }}
+                        </div>
+                    </div>
+
+                    <!-- Section : Métadonnées -->
+                    <div class="info-section info-section-last">
+                        <h6 class="info-section-titre">
+                            <i class="bi bi-clock-history"></i> Métadonnées
+                        </h6>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">Date d'ajout</div>
+                                <div class="info-value">
+                                    <span class="tag-date">
+                                        <i class="bi bi-calendar3"></i>
+                                        {{ produit.date_ajout|date:"d/m/Y à H:i" }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<style>
+  .detail-produit-page {
+    --vert-pharma : #1a7f5a;
+    --vert-fonce  : #0e5c3f;
+    --vert-clair  : #e6f7f0;
+    --vert-hover  : #2aa876;
+    --bordure     : #e2e9ec;
+    --texte       : #1e2a32;
+    --texte-doux  : #6b7c85;
+    --ombre       : 0 4px 20px rgba(0,0,0,.06);
+    --transition  : .3s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ---------- EN-TÊTE ---------- */
+  .entete-detail .titre-page {
+    color: var(--vert-fonce);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .btn-retour {
+    display: inline-flex; align-items: center; gap: .4rem;
+    padding: .5rem 1rem;
+    background: #fff;
+    border: 1.5px solid var(--bordure);
+    border-radius: 10px;
+    color: var(--texte-doux);
+    font-weight: 600;
+    font-size: .85rem;
+    text-decoration: none;
+    transition: background var(--transition), color var(--transition),
+                border-color var(--transition), transform var(--transition);
+  }
+  .btn-retour:hover {
+    background: var(--vert-clair);
+    border-color: var(--vert-pharma);
+    color: var(--vert-fonce);
+    transform: translateX(-3px);
+  }
+  .btn-modifier {
+    display: inline-flex; align-items: center; gap: .5rem;
+    padding: .7rem 1.4rem;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff; border: none; border-radius: 11px;
+    font-weight: 600; font-size: .9rem; text-decoration: none;
+    box-shadow: 0 6px 18px -6px rgba(26,127,90,.55);
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .btn-modifier:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px -6px rgba(42,168,118,.65);
+    color: #fff;
+  }
+
+  /* ---------- CARTE VISUELLE (gauche) ---------- */
+  .carte-produit-visuelle {
+    background: #fff;
+    border-radius: 18px;
+    border: 1px solid var(--bordure);
+    box-shadow: 0 6px 28px rgba(0,0,0,.07);
+    padding: 1.8rem 1.6rem;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+  .carte-produit-visuelle::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--vert-pharma), var(--vert-hover));
+  }
+
+  /* Image */
+  .produit-image-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    background: linear-gradient(135deg, #f8fbfa, #f0faf6);
+    border-radius: 14px;
+    min-height: 220px;
+  }
+  .produit-image {
+    max-height: 200px;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 10px;
+    transition: transform var(--transition);
+  }
+  .produit-image:hover { transform: scale(1.05); }
+
+  .produit-image-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .6rem;
+    color: var(--vert-pharma);
+  }
+  .produit-image-fallback i {
+    font-size: 4.5rem;
+    opacity: .6;
+  }
+  .produit-image-fallback span {
+    width: 60px; height: 60px;
+    display: grid; place-items: center;
+    background: var(--vert-pharma);
+    color: #fff;
+    border-radius: 50%;
+    font-weight: 800;
+    font-size: 1.6rem;
+    box-shadow: 0 8px 20px -6px rgba(26,127,90,.5);
+  }
+
+  /* Titre + sous-titre */
+  .produit-titre-wrap { text-align: center; margin-bottom: 1.5rem; }
+  .produit-titre {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--texte);
+    margin: 0 0 .35rem;
+    line-height: 1.2;
+  }
+  .produit-soustitre {
+    font-size: .85rem;
+    color: var(--texte-doux);
+    margin-bottom: .9rem;
+  }
+
+  .badge-statut-produit {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .8rem;
+    font-weight: 700;
+    padding: .35rem .85rem;
+    border-radius: 20px;
+  }
+  .badge-statut-produit .point {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    animation: pulseDotProduit 2s ease-in-out infinite;
+  }
+  @keyframes pulseDotProduit {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50%      { transform: scale(1.3); opacity: .6; }
+  }
+  .badge-actif { background: rgba(26,127,90,.12); color: var(--vert-fonce); }
+  .badge-actif .point { background: var(--vert-pharma); }
+  .badge-inactif { background: rgba(108,117,125,.12); color: #4a5b64; }
+  .badge-inactif .point { background: #6c757d; }
+
+  /* Prix box */
+  .prix-box {
+    text-align: center;
+    background: linear-gradient(135deg, #f0faf6, #ffffff);
+    border: 1px solid rgba(26,127,90,.15);
+    border-radius: 14px;
+    padding: 1.1rem;
+    margin-bottom: 1.2rem;
+  }
+  .prix-label {
+    font-size: .74rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--texte-doux);
+    font-weight: 600;
+    margin-bottom: .35rem;
+  }
+  .prix-valeur {
+    font-size: 1.9rem;
+    font-weight: 800;
+    color: var(--vert-pharma);
+    line-height: 1.1;
+  }
+  .prix-devise {
+    font-size: .9rem;
+    color: var(--texte-doux);
+    font-weight: 600;
+  }
+
+  /* Indicateurs rapides */
+  .indicateurs-rapides {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .7rem;
+    margin-bottom: 1.2rem;
+  }
+  .indicateur {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    background: #fafcfb;
+    border: 1px solid var(--bordure);
+    border-radius: 11px;
+    padding: .7rem .8rem;
+    transition: border-color var(--transition), background var(--transition);
+  }
+  .indicateur:hover {
+    border-color: #c8d8d2;
+    background: #fff;
+  }
+  .indicateur-icon {
+    width: 36px; height: 36px;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .icone-vert { background: rgba(26,127,90,.1); color: var(--vert-pharma); }
+  .icone-orange { background: rgba(253,126,20,.12); color: #fd7e14; }
+  .indicateur-label {
+    font-size: .7rem;
+    color: var(--texte-doux);
+    font-weight: 500;
+    line-height: 1;
+  }
+  .indicateur-value {
+    font-size: .88rem;
+    font-weight: 700;
+    color: var(--texte);
+    margin-top: .2rem;
+  }
+
+  /* Alerte ordonnance */
+  .alerte-ordonnance {
+    display: flex;
+    align-items: flex-start;
+    gap: .7rem;
+    padding: .9rem 1rem;
+    background: rgba(255,193,7,.1);
+    border: 1px solid rgba(255,193,7,.35);
+    border-radius: 12px;
+    font-size: .82rem;
+    color: #8a6100;
+  }
+  .alerte-ordonnance i {
+    font-size: 1.1rem;
+    color: #d39e00;
+    flex-shrink: 0;
+    margin-top: .1rem;
+  }
+  .alerte-ordonnance strong { display: block; margin-bottom: .15rem; }
+  .alerte-ordonnance .small { color: #a88113; font-size: .76rem; }
+
+  /* ---------- CARTE INFOS (droite) ---------- */
+  .carte-infos {
+    background: #fff;
+    border-radius: 18px;
+    border: 1px solid var(--bordure);
+    box-shadow: 0 6px 28px rgba(0,0,0,.07);
+    overflow: hidden;
+    height: 100%;
+  }
+  .carte-infos-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.4rem 1.8rem;
+    background: linear-gradient(135deg, #f0faf6, #ffffff);
+    border-bottom: 1px solid var(--bordure);
+  }
+  .carte-infos-icon {
+    width: 44px; height: 44px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--vert-pharma), var(--vert-hover));
+    color: #fff;
+    border-radius: 12px;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+    box-shadow: 0 6px 16px -6px rgba(26,127,90,.5);
+  }
+  .carte-infos-titre {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--vert-fonce);
+    margin: 0;
+  }
+  .carte-infos-sub {
+    font-size: .8rem;
+    color: var(--texte-doux);
+  }
+  .carte-infos-body { padding: 1.5rem 1.8rem; }
+
+  /* Sections info */
+  .info-section {
+    padding-bottom: 1.3rem;
+    margin-bottom: 1.3rem;
+    border-bottom: 1px dashed #eef2f4;
+  }
+  .info-section-last { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+
+  .info-section-titre {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    font-size: .82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--vert-fonce);
+    margin: 0 0 1rem;
+  }
+  .info-section-titre i {
+    color: var(--vert-pharma);
+    font-size: .95rem;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem 1.5rem;
+  }
+
+  .info-item { min-width: 0; }
+  .info-label {
+    font-size: .74rem;
+    color: var(--texte-doux);
+    font-weight: 500;
+    margin-bottom: .3rem;
+    line-height: 1;
+  }
+  .info-value {
+    font-size: .92rem;
+    font-weight: 600;
+    color: var(--texte);
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  .info-value-vert {
+    color: var(--vert-pharma);
+    font-weight: 800;
+  }
+
+  /* Tags */
+  .tag-categorie {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    background: var(--vert-clair);
+    color: var(--vert-fonce);
+    font-size: .8rem;
+    font-weight: 600;
+    padding: .28rem .7rem;
+    border-radius: 8px;
+  }
+  .tag-categorie i { font-size: .72rem; }
+
+  .tag-code {
+    display: inline-block;
+    font-family: 'Courier New', monospace;
+    background: #f0f3f5;
+    color: #4a5b64;
+    font-size: .8rem;
+    font-weight: 600;
+    padding: .28rem .65rem;
+    border-radius: 6px;
+  }
+
+  .tag-oui, .tag-non, .tag-actif, .tag-inactif {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    font-size: .8rem;
+    font-weight: 700;
+    padding: .3rem .7rem;
+    border-radius: 20px;
+  }
+  .tag-oui { background: rgba(255,193,7,.15); color: #8a6100; }
+  .tag-non { background: rgba(26,127,90,.1); color: var(--vert-fonce); }
+  .tag-actif { background: rgba(26,127,90,.12); color: var(--vert-fonce); }
+  .tag-inactif { background: rgba(108,117,125,.12); color: #4a5b64; }
+
+  .tag-date {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    background: #f0f3f5;
+    color: #4a5b64;
+    font-size: .82rem;
+    font-weight: 600;
+    padding: .3rem .75rem;
+    border-radius: 8px;
+  }
+  .tag-date i { color: var(--vert-pharma); }
+
+  /* Description */
+  .info-description {
+    font-size: .9rem;
+    color: var(--texte);
+    line-height: 1.65;
+    background: #fafcfb;
+    border-left: 3px solid var(--vert-pharma);
+    border-radius: 0 10px 10px 0;
+    padding: .9rem 1.1rem;
+  }
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width: 991.98px) {
+    .carte-produit-visuelle { padding: 1.5rem 1.3rem; }
+    .carte-infos-body { padding: 1.2rem 1.3rem; }
+    .carte-infos-header { padding: 1.1rem 1.3rem; }
+  }
+  @media (max-width: 767.98px) {
+    .info-grid { grid-template-columns: 1fr; gap: .85rem; }
+    .indicateurs-rapides { grid-template-columns: 1fr; }
+    .prix-valeur { font-size: 1.6rem; }
+    .produit-titre { font-size: 1.15rem; }
+  }
+</style>
+
+{% endblock %}

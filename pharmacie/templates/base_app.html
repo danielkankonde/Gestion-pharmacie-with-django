@@ -518,6 +518,29 @@
     color: var(--vert-fonce);
   }
   .topbar-actions { margin-left: auto; }
+
+  /* ---------- MENU (défile si nécessaire) ---------- */
+  .menu {
+    flex: 1;                          /* prend tout l'espace disponible */
+    display: flex;
+    flex-direction: column;
+    padding: .6rem .7rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+  }
+  .menu::-webkit-scrollbar { display: none; }
+
+  /* ---------- ADMINISTRATION (fixée en bas) ---------- */
+  .menu-admin {
+    flex-shrink: 0;                   /* ne se compresse jamais */
+    padding: .4rem .7rem .6rem;
+    border-top: 1px solid rgba(255, 255, 255, .15);  /* séparateur discret */
+  }
+
+  .menu-admin .menu-label {
+    padding-top: .4rem;               /* ajustement du label */
+  }
   .badge-date {
     display: inline-flex;
     align-items: center;
@@ -880,55 +903,60 @@
       <span class="marque-texte">Gestion Pharmacie</span>
     </div>
 
-    <nav class="menu">
-      <!-- Section principale -->
-      <a href="{% url 'dashboard' %}" class="menu-item {% if nom == 'dashboard' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-house-door"></i></span>
-        <span class="menu-texte">Accueil</span>
-      </a>
-      <a href="{% url 'liste_produit' %}" class="menu-item {% if nom == 'liste_produit' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-box-seam"></i></span>
-        <span class="menu-texte">Produits</span>
-      </a>
+  <nav class="menu">
+    <!-- Section principale -->
+    <a href="{% url 'dashboard' %}" class="menu-item {% if nom == 'dashboard' %}actif{% endif %}">
+      <span class="menu-icon"><i class="bi bi-house-door"></i></span>
+      <span class="menu-texte">Accueil</span>
+    </a>
+    <a href="{% url 'liste_categories' %}" class="menu-item {% if nom == 'liste_categories' %}actif{% endif %}">
+      <span class="menu-icon"><i class="bi bi-box-seam"></i></span>
+      <span class="menu-texte">Catégories</span>
+    </a>
+    <a href="{% url 'liste_produit' %}" class="menu-item {% if nom == 'liste_produit' %}actif{% endif %}">
+      <span class="menu-icon"><i class="bi bi-box-seam"></i></span>
+      <span class="menu-texte">Produits</span>
+    </a>
 
-      <!-- Label GESTION -->
-      <p class="menu-label">GESTION</p>
+    <!-- Label GESTION -->
+    <p class="menu-label">GESTION</p>
 
-      <li class="nav-item">
-        <a href="{% url 'liste_mouvements' %}" class="menu-item {% if nom == 'liste_mouvements' %}actif{% endif %}">
-            <i class="bi bi-arrow-left-right"></i>
-            <span>Mouvements de stock</span>
-        </a>
-      </li>
-      <a href="{% url 'liste_lots' %}" class="menu-item {% if nom == 'liste_lots' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-layers"></i></span>
-        <span class="menu-texte">Gestion des lots</span>
-      </a>
-      <a href="{% url 'alertes' %}" class="menu-item {% if nom == 'alertes' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-bell"></i></span>
-        <span class="menu-texte">Alertes</span>
-      </a>
-      <a href="{% url 'liste_ventes' %}" class="menu-item {% if nom == 'liste_ventes' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-graph-up-arrow"></i></span>
-        <span class="menu-texte">Historique des ventes</span>
-      </a>
-      <a href="{% url 'liste_fournisseurs' %}" class="menu-item {% if nom == 'liste_fournisseurs' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-truck"></i></span>
-        <span class="menu-texte">Fournisseurs</span>
-      </a>
-      <a href="{% url 'liste_clients' %}" class="menu-item {% if nom == 'liste_clients' %}actif{% endif %}">
-        <span class="menu-icon"><i class="bi bi-people"></i></span>
-        <span class="menu-texte">Clients</span>
-      </a>
+    <a href="{% url 'liste_mouvements' %}" class="menu-item {% if nom == 'liste_mouvements' %}actif{% endif %}">
+      <span class="menu-icon"><i class="bi bi-arrow-left-right"></i></span>
+      <span class="menu-texte">Mouvements de stock</span>
+    </a>
+    <a href="{% url 'liste_lots' %}" class="menu-item {% if nom == 'liste_lots' %}actif{% endif %}">
+      <span class="menu-icon"><i class="bi bi-layers"></i></span>
+      <span class="menu-texte">Gestion des lots</span>
+    </a>
+    <a href="{% url 'alertes' %}" class="menu-item {% if nom == 'alertes' %}actif{% endif %}">
+      <span class="menu-icon"><i class="bi bi-bell"></i></span>
+      <span class="menu-texte">Alertes</span>
+    </a>
+    <a href="{% url 'liste_ventes' %}" class="menu-item {% if nom == 'liste_ventes' %}actif{% endif %}">
+      <span class="menu-icon"><i class="bi bi-graph-up-arrow"></i></span>
+      <span class="menu-texte">Historique des ventes</span>
+    </a>
+    <a href="{% url 'liste_fournisseurs' %}" class="menu-item {% if nom == 'liste_fournisseurs' %}actif{% endif %}">
+      <span class="menu-icon"><i class="bi bi-truck"></i></span>
+      <span class="menu-texte">Fournisseurs</span>
+    </a>
+    <a href="{% url 'liste_clients' %}" class="menu-item {% if nom == 'liste_clients' %}actif{% endif %}">
+      <span class="menu-icon"><i class="bi bi-people"></i></span>
+      <span class="menu-texte">Clients</span>
+    </a>
+  </nav>
 
-      {% if user.is_superuser %}
-        <p class="menu-label">ADMINISTRATION</p>
-        <a href="{% url 'utilisateurs_liste' %}" class="menu-item {% if nom == 'utilisateurs_liste' or nom == 'utilisateur_creer' or nom == 'utilisateur_modifier' or nom == 'utilisateur_motdepasse' %}actif{% endif %}">
-          <span class="menu-icon"><i class="bi bi-person-gear"></i></span>
-          <span class="menu-texte">Utilisateurs</span>
-        </a>
-      {% endif %}
-    </nav>
+<!-- ========== ADMINISTRATION (fixée en bas) ========== -->
+{% if user.is_superuser %}
+  <div class="menu-admin">
+    <p class="menu-label">ADMINISTRATION</p>
+    <a href="{% url 'utilisateurs_liste' %}" class="menu-item {% if nom == 'utilisateurs_liste' or nom == 'utilisateur_creer' or nom == 'utilisateur_modifier' or nom == 'utilisateur_motdepasse' %}actif{% endif %}">
+      <span class="menu-icon"><i class="bi bi-person-gear"></i></span>
+      <span class="menu-texte">Utilisateurs</span>
+    </a>
+  </div>
+{% endif %}
   </aside>
 
   <!-- ========== VOILE (overlay mobile) ========== -->
