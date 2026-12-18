@@ -39,7 +39,7 @@
                     <i class="bi bi-bookmarks"></i>
                 </div>
                 <div>
-                    <div class="mini-stat-value">{{ categories|length }}</div>
+                    <div class="mini-stat-value">{{ nombre_categories }}</div>
                     <div class="mini-stat-label">Catégories enregistrées</div>
                 </div>
             </div>
@@ -78,7 +78,7 @@
                     <i class="bi bi-list-ul text-success"></i> Liste des catégories
                 </h5>
                 <small class="data-card-sub">
-                    <span id="compteur-categories">{{ categories|length }}</span> catégorie(s) au total
+                    <span id="compteur-categories">{{ nombre_categories }}</span> catégorie(s) au total
                 </small>
             </div>
         </div>
@@ -96,7 +96,8 @@
                     {% for categorie in categories %}
                     <tr class="ligne-categorie"
                         data-recherche="{{ categorie.name|lower }}"
-                        data-produits="{{ categorie.produits.count|default:'0' }}">
+                        data-produits="{{ categorie.nombre_produits }}">
+
                         <td class="px-3 text-muted fw-semibold">{{ forloop.counter }}</td>
 
                         <td>
@@ -107,30 +108,21 @@
                                 <div>
                                     <div class="categorie-nom">{{ categorie.name }}</div>
                                     <small class="categorie-sub">
-                                        {{ categorie.produits.count|default:"0" }} médicament{{ categorie.produits.count|default:"0"|pluralize }}
+                                        {{ categorie.nombre_produits }}
+                                        médicament{{ categorie.nombre_produits|pluralize }}
                                     </small>
                                 </div>
                             </div>
                         </td>
-
                         <td class="text-end pe-3">
-                            <div class="actions-cell">
-                                <a href="{% url 'modifier_categorie' categorie.pk %}" class="btn-action btn-action-voir" title="Modifier">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                {% if request.user.is_superuser %}
-                                <form method="POST"
-                                      action="{% url 'supprimer_categorie' categorie.pk %}"
-                                      class="d-inline"
-                                      onsubmit="return confirm('Voulez-vous vraiment supprimer cette catégorie ?');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="btn-action btn-action-supprimer" title="Supprimer">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </form>
-                                {% endif %}
-                            </div>
+                            <a href="{% url 'modifier_categorie' categorie.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'supprimer_categorie' categorie.pk %}" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </a>
                         </td>
+
                     </tr>
                     {% empty %}
                     <tr>
@@ -150,12 +142,73 @@
                     {% endfor %}
                 </tbody>
             </table>
-
             <div class="aucun-resultat" id="aucun-resultat-categorie" style="display:none">
                 <i class="bi bi-search"></i>
                 <p class="mb-0">Aucune catégorie ne correspond à votre recherche.</p>
             </div>
         </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+        <nav class="pagination-container mt-4 mb-3" aria-label="Pagination des catégories">
+
+            <div class="pagination-info">
+                Page <strong>{{ page_obj.number }}</strong> sur <strong>{{ page_obj.paginator.num_pages }}</strong>
+                — {{ page_obj.paginator.count }} catégorie(s) au total
+            </div>
+
+            <ul class="pagination">
+                {# Bouton précédent #}
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Précédent">
+                            <i class="bi bi-chevron-left"></i>
+                            <span class="page-texte">Précédent</span>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            <i class="bi bi-chevron-left"></i>
+                            <span class="page-texte">Précédent</span>
+                        </span>
+                    </li>
+                {% endif %}
+
+                {# Numéros de pages avec troncature intelligente #}
+                {% for numero in page_obj.paginator.page_range %}
+                    {% if page_obj.number == numero %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ numero }}</span>
+                        </li>
+                    {% elif numero == 1 or numero == page_obj.paginator.num_pages or numero >= page_obj.number|add:"-2" and numero <= page_obj.number|add:"2" %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ numero }}">{{ numero }}</a>
+                        </li>
+                    {% elif numero == page_obj.number|add:"-3" or numero == page_obj.number|add:"3" %}
+                        <li class="page-item disabled">
+                            <span class="page-link page-ellipse">…</span>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                {# Bouton suivant #}
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Suivant">
+                            <span class="page-texte">Suivant</span>
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            <span class="page-texte">Suivant</span>
+                            <i class="bi bi-chevron-right"></i>
+                        </span>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
     </div>
 
 </div>
@@ -422,6 +475,133 @@
     #table-categories tbody td { font-size: .82rem; padding: .65rem .7rem; }
     .categorie-avatar { width: 34px; height: 34px; font-size: .85rem; }
   }
+  /* ============================================================
+   PAGINATION COMPACTE PROFESSIONNELLE
+   ============================================================ */
+
+.pagination-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
+}
+
+.pagination-container .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.pagination-container .page-item {
+    display: inline-flex;
+}
+
+.pagination-container .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 .65rem;
+    color: #6b7c85;
+    background: #fff;
+    border: 1.5px solid #e2e9ec;
+    border-radius: 8px;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: background .2s ease, color .2s ease,
+                border-color .2s ease, transform .2s ease,
+                box-shadow .2s ease;
+}
+
+.pagination-container .page-link:hover {
+    background: #e6f7f0;
+    border-color: #1a7f5a;
+    color: #0e5c3f;
+    transform: translateY(-1px);
+}
+
+.pagination-container .page-link:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(26, 127, 90, .15);
+}
+
+/* Page active */
+.pagination-container .page-item.active .page-link {
+    background: linear-gradient(135deg, #1a7f5a, #2aa876);
+    border-color: #1a7f5a;
+    color: #fff;
+    box-shadow: 0 4px 10px -2px rgba(26, 127, 90, .45);
+    cursor: default;
+    pointer-events: none;
+}
+
+/* Bouton désactivé */
+.pagination-container .page-item.disabled .page-link {
+    color: #c5ced3;
+    background: #f8fafb;
+    border-color: #eef2f4;
+    cursor: not-allowed;
+    pointer-events: none;
+    box-shadow: none;
+    transform: none;
+}
+
+/* Icônes chevrons */
+.pagination-container .page-link i {
+    font-size: .72rem;
+}
+
+/* Ellipse (...) */
+.pagination-container .page-item.disabled .page-link.page-ellipse {
+    background: transparent;
+    border: none;
+    color: #8a9aa3;
+    cursor: default;
+    padding: 0 .35rem;
+    min-width: auto;
+    pointer-events: none;
+}
+
+/* Info "Page X sur Y" */
+.pagination-container .pagination-info {
+    font-size: .78rem;
+    color: #6b7c85;
+    font-weight: 500;
+    text-align: center;
+    margin: 0;
+}
+
+.pagination-container .pagination-info strong {
+    color: #0e5c3f;
+    font-weight: 700;
+}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 575.98px) {
+    .pagination-container .page-link {
+        min-width: 30px;
+        height: 30px;
+        padding: 0 .5rem;
+        font-size: .75rem;
+    }
+
+    /* Masquer les textes "Précédent"/"Suivant" sur mobile */
+    .pagination-container .page-link .page-texte {
+        display: none;
+    }
+
+    .pagination-container .pagination-info {
+        font-size: .74rem;
+    }
+}
 </style>
 
 {% endblock %}

@@ -4,7 +4,6 @@
 {% block titre %}Inventaire des médicaments{% endblock %}
 
 {% block content %}
-
 <div class="container-fluid inventaire-page">
 
     <!-- ========== EN-TÊTE ========== -->
@@ -35,7 +34,7 @@
                     <i class="bi bi-capsule"></i>
                 </div>
                 <div>
-                    <div class="mini-stat-value">{{ object_list|length }}</div>
+                    <div class="mini-stat-value">{{ total_produits }}</div>
                     <div class="mini-stat-label">Médicaments</div>
                 </div>
             </div>
@@ -47,7 +46,7 @@
                     <i class="bi bi-check2-circle"></i>
                 </div>
                 <div>
-                    <div class="mini-stat-value" id="stat-disponibles">—</div>
+                    <div class="mini-stat-value" id="stat-disponibles">{{ produits_disponibles }}</div>
                     <div class="mini-stat-label">Disponibles</div>
                 </div>
             </div>
@@ -59,7 +58,7 @@
                     <i class="bi bi-exclamation-triangle"></i>
                 </div>
                 <div>
-                    <div class="mini-stat-value" id="stat-bas">—</div>
+                    <div class="mini-stat-value" id="stat-bas">{{ produits_stock_bas }}</div>
                     <div class="mini-stat-label">Stock bas</div>
                 </div>
             </div>
@@ -71,7 +70,7 @@
                     <i class="bi bi-x-circle"></i>
                 </div>
                 <div>
-                    <div class="mini-stat-value" id="stat-rupture">—</div>
+                    <div class="mini-stat-value" id="stat-rupture">{{ produits_rupture }}</div>
                     <div class="mini-stat-label">Rupture</div>
                 </div>
             </div>
@@ -81,26 +80,68 @@
 
     <!-- ========== BARRE DE RECHERCHE ========== -->
     <div class="barre-recherche mb-4">
-        <div class="recherche-wrap">
-            <i class="bi bi-search"></i>
-            <input type="text" id="recherche" placeholder="Rechercher un médicament, une DCI, une catégorie…" autocomplete="off">
-            <button type="button" id="btn-effacer-recherche" class="btn-effacer" title="Effacer">
-                <i class="bi bi-x-lg"></i>
-            </button>
-        </div>
+
+        <!-- Recherche -->
+        <form method="GET" action="{% url 'liste_produit' %}" id="form-recherche">
+            <div class="recherche-wrap">
+                <i class="bi bi-search"></i>
+
+                <input
+                    type="text"
+                    name="recherche"
+                    id="recherche"
+                    placeholder="Rechercher un médicament, une DCI, une catégorie…"
+                    autocomplete="off"
+                    value="{{ recherche }}"
+                >
+
+                {% if statut_selectionne %}
+                    <input type="hidden" name="statut" value="{{ statut_selectionne }}">
+                {% endif %}
+
+                <button
+                    type="button"
+                    id="btn-effacer-recherche"
+                    class="btn-effacer"
+                    title="Effacer"
+                    {% if not recherche %}style="display: none;"{% endif %}
+                >
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </form>
+
+        <!-- Filtres -->
         <div class="filtres">
-            <button class="filtre-chip actif" data-filtre="tous">
+
+            <button
+                type="button"
+                class="filtre-chip {% if not statut_selectionne %}actif{% endif %}"
+                data-filtre="tous">
                 <i class="bi bi-grid"></i> Tous
             </button>
-            <button class="filtre-chip" data-filtre="disponible">
+
+            <button
+                type="button"
+                class="filtre-chip {% if statut_selectionne == 'disponible' %}actif{% endif %}"
+                data-filtre="disponible">
                 <i class="bi bi-check-circle"></i> Disponible
             </button>
-            <button class="filtre-chip" data-filtre="bas">
+
+            <button
+                type="button"
+                class="filtre-chip {% if statut_selectionne == 'bas' %}actif{% endif %}"
+                data-filtre="bas">
                 <i class="bi bi-exclamation-circle"></i> Stock bas
             </button>
-            <button class="filtre-chip" data-filtre="rupture">
+
+            <button
+                type="button"
+                class="filtre-chip {% if statut_selectionne == 'rupture' %}actif{% endif %}"
+                data-filtre="rupture">
                 <i class="bi bi-x-circle"></i> Rupture
             </button>
+
         </div>
     </div>
 
@@ -113,8 +154,7 @@
                     <i class="bi bi-list-ul text-success"></i> Liste des médicaments
                 </h5>
                 <small class="data-card-sub">
-                    <span id="compteur-resultats">{{ object_list|length }}</span> médicament(s) au total
-                </small>
+                    <span id="compteur-resultats">{{ page_obj.paginator.count }}</span> médicament(s) au total                </small>
             </div>
         </div>
 
@@ -214,9 +254,14 @@
                                 <a href="{% url 'detail_produit' produit.pk %}" class="btn-action btn-action-voir" title="Voir">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a href="{% url 'modifier' produit.pk %}" class="btn-action btn-action-modifier" title="Modifier">
+                                <a href="{% url 'modifier_produit' produit.pk %}" class="btn-action btn-action-modifier" title="Modifier">
                                     <i class="bi bi-pencil"></i>
                                 </a>
+                                {% if user.is_superuser %}
+                                <a href="{% url 'supprimer_produit' produit.pk %}" class="btn-action btn-action-supprimer" title="Supprimer">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                                {% endif %}
                             </div>
                         </td>
 
@@ -251,6 +296,83 @@
             </div>
 
         </div>
+        <!-- ========== PAGINATION ========== -->
+        {% if page_obj.paginator.num_pages > 1 %}
+        <nav class="pagination-container mt-4 mb-3"
+             aria-label="Pagination des médicaments">
+
+            <div class="pagination-info">
+                Page <strong>{{ page_obj.number }}</strong>
+                sur <strong>{{ page_obj.paginator.num_pages }}</strong>
+                — {{ page_obj.paginator.count }} médicament(s) au total
+            </div>
+
+            <ul class="pagination">
+
+                <!-- Bouton précédent -->
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ page_obj.previous_page_number }}"
+                           aria-label="Précédent">
+                            <i class="bi bi-chevron-left"></i>
+                            <span class="page-texte">Précédent</span>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            <i class="bi bi-chevron-left"></i>
+                            <span class="page-texte">Précédent</span>
+                        </span>
+                    </li>
+                {% endif %}
+
+                <!-- Numéros de pages -->
+                {% for numero in page_obj.paginator.page_range %}
+
+                    {% if page_obj.number == numero %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ numero }}</span>
+                        </li>
+
+                    {% elif numero == 1 or numero == page_obj.paginator.num_pages or numero >= page_obj.number|add:"-2" and numero <= page_obj.number|add:"2" %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ numero }}">
+                                {{ numero }}
+                            </a>
+                        </li>
+
+                    {% elif numero == page_obj.number|add:"-3" or numero == page_obj.number|add:"3" %}
+                        <li class="page-item disabled">
+                            <span class="page-link page-ellipse">…</span>
+                        </li>
+                    {% endif %}
+
+                {% endfor %}
+
+                <!-- Bouton suivant -->
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link"
+                           href="?page={{ page_obj.next_page_number }}"
+                           aria-label="Suivant">
+                            <span class="page-texte">Suivant</span>
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">
+                            <span class="page-texte">Suivant</span>
+                            <i class="bi bi-chevron-right"></i>
+                        </span>
+                    </li>
+                {% endif %}
+
+            </ul>
+        </nav>
+        {% endif %}
     </div>
 
 </div>
@@ -277,16 +399,20 @@
       observer.observe(el);
     });
 
-    /* ---------- 2. Calcul des statistiques ---------- */
+    /* ---------- 2. Récupération des statistiques globales ---------- */
     const lignes = document.querySelectorAll('.ligne-produit');
-    let disponibles = 0, bas = 0, rupture = 0;
 
-    lignes.forEach((ligne) => {
-      const statut = ligne.dataset.statut;
-      if (statut === 'disponible') disponibles++;
-      else if (statut === 'bas') bas++;
-      else if (statut === 'rupture') rupture++;
-    });
+    const disponibles = Number(
+        document.getElementById('stat-disponibles').textContent.trim()
+    );
+
+    const bas = Number(
+        document.getElementById('stat-bas').textContent.trim()
+    );
+
+    const rupture = Number(
+        document.getElementById('stat-rupture').textContent.trim()
+    );
 
     // Animation de compteurs
     function animerCompteur(el, cible) {
@@ -306,66 +432,84 @@
     animerCompteur(document.getElementById('stat-disponibles'), disponibles);
     animerCompteur(document.getElementById('stat-bas'), bas);
     animerCompteur(document.getElementById('stat-rupture'), rupture);
+    
 
-    /* ---------- 3. Recherche et filtres ---------- */
-    const inputRecherche = document.getElementById('recherche');
-    const btnEffacer     = document.getElementById('btn-effacer-recherche');
-    const filtres        = document.querySelectorAll('.filtre-chip');
-    const compteur       = document.getElementById('compteur-resultats');
-    const aucunResultat  = document.getElementById('aucun-resultat');
-    const tbody          = document.getElementById('tbody-inventaire');
+    document.addEventListener('DOMContentLoaded', function () {
 
-    let filtreActif = 'tous';
-    let texteRecherche = '';
+        const form = document.getElementById('form-recherche');
+        const recherche = document.getElementById('recherche');
+        const btnEffacer = document.getElementById('btn-effacer-recherche');
+        const filtres = document.querySelectorAll('.filtre-chip');
 
-    function appliquerFiltres() {
-      let visibles = 0;
+        let delaiRecherche;
 
-      lignes.forEach((ligne) => {
-        const statut = ligne.dataset.statut;
-        const contenu = ligne.dataset.recherche;
+        // Recherche automatique
+        recherche.addEventListener('input', function () {
+            clearTimeout(delaiRecherche);
 
-        const correspondFiltre = filtreActif === 'tous' || statut === filtreActif;
-        const correspondRecherche = !texteRecherche || contenu.includes(texteRecherche);
+            btnEffacer.style.display = recherche.value.trim()
+                ? 'flex'
+                : 'none';
 
-        if (correspondFiltre && correspondRecherche) {
-          ligne.style.display = '';
-          ligne.classList.add('fade-in-row');
-          visibles++;
-        } else {
-          ligne.style.display = 'none';
-          ligne.classList.remove('fade-in-row');
+            delaiRecherche = setTimeout(function () {
+
+                // Mémoriser la position du curseur
+                sessionStorage.setItem('positionCurseur', recherche.selectionStart);
+                sessionStorage.setItem('rechercheEnCours', 'true');
+
+                form.submit();
+
+            }, 800);
+        });
+
+        // Restaurer le focus après le rechargement
+        if (sessionStorage.getItem('rechercheEnCours') === 'true') {
+
+            sessionStorage.removeItem('rechercheEnCours');
+
+            recherche.focus();
+
+            const position = Number(
+                sessionStorage.getItem('positionCurseur')
+            );
+
+            recherche.setSelectionRange(position, position);
+
+            sessionStorage.removeItem('positionCurseur');
         }
-      });
 
-      compteur.textContent = visibles;
-      aucunResultat.style.display = visibles === 0 && lignes.length > 0 ? 'block' : 'none';
-    }
+        // Effacer la recherche
+        btnEffacer.addEventListener('click', function () {
+            clearTimeout(delaiRecherche);
+            recherche.value = '';
+            form.submit();
+        });
 
-    // Recherche
-    inputRecherche.addEventListener('input', function () {
-      texteRecherche = this.value.trim().toLowerCase();
-      btnEffacer.style.display = texteRecherche ? 'flex' : 'none';
-      appliquerFiltres();
+        // Filtres de stock
+        filtres.forEach(function (bouton) {
+            bouton.addEventListener('click', function () {
+
+                const statut = bouton.dataset.filtre;
+                const params = new URLSearchParams(window.location.search);
+
+                if (statut === 'tous') {
+                    params.delete('statut');
+                } else {
+                    params.set('statut', statut);
+                }
+
+                params.delete('page');
+
+                const nouvelleUrl = window.location.pathname +
+                    (params.toString() ? '?' + params.toString() : '');
+
+                window.location.href = nouvelleUrl;
+            });
+        });
+
     });
 
-    btnEffacer.addEventListener('click', function () {
-      inputRecherche.value = '';
-      texteRecherche = '';
-      btnEffacer.style.display = 'none';
-      inputRecherche.focus();
-      appliquerFiltres();
-    });
 
-    // Filtres
-    filtres.forEach((btn) => {
-      btn.addEventListener('click', function () {
-        filtres.forEach((b) => b.classList.remove('actif'));
-        this.classList.add('actif');
-        filtreActif = this.dataset.filtre;
-        appliquerFiltres();
-      });
-    });
 
     /* ---------- 4. Survol de ligne ---------- */
     lignes.forEach((tr) => {
@@ -732,6 +876,11 @@
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(13,110,253,.35);
   }
+  .btn-action-supprimer { background: rgba(220,53,69,.08); color: #dc3545; }
+  .btn-action-supprimer:hover {
+    background: #dc3545; color: #fff;
+    transform: translateY(-2px); box-shadow: 0 4px 12px rgba(220,53,69,.35);
+  }
   .btn-action-modifier {
     background: rgba(108,117,125,.1);
     color: #6c757d;
@@ -801,6 +950,130 @@
       transition-duration: .01ms !important;
     }
   }
+
+.pagination-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
+}
+
+.pagination-container .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.pagination-container .page-item {
+    display: inline-flex;
+}
+
+.pagination-container .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 .65rem;
+    color: #6b7c85;
+    background: #fff;
+    border: 1.5px solid #e2e9ec;
+    border-radius: 8px;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: background .2s ease, color .2s ease,
+                border-color .2s ease, transform .2s ease,
+                box-shadow .2s ease;
+}
+
+.pagination-container .page-link:hover {
+    background: #e6f7f0;
+    border-color: #1a7f5a;
+    color: #0e5c3f;
+    transform: translateY(-1px);
+}
+
+.pagination-container .page-link:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(26, 127, 90, .15);
+}
+
+/* Page active */
+.pagination-container .page-item.active .page-link {
+    background: linear-gradient(135deg, #1a7f5a, #2aa876);
+    border-color: #1a7f5a;
+    color: #fff;
+    box-shadow: 0 4px 10px -2px rgba(26, 127, 90, .45);
+    cursor: default;
+    pointer-events: none;
+}
+
+/* Bouton désactivé */
+.pagination-container .page-item.disabled .page-link {
+    color: #c5ced3;
+    background: #f8fafb;
+    border-color: #eef2f4;
+    cursor: not-allowed;
+    pointer-events: none;
+    box-shadow: none;
+    transform: none;
+}
+
+/* Icônes chevrons */
+.pagination-container .page-link i {
+    font-size: .72rem;
+}
+
+/* Ellipse (...) */
+.pagination-container .page-item.disabled .page-link.page-ellipse {
+    background: transparent;
+    border: none;
+    color: #8a9aa3;
+    cursor: default;
+    padding: 0 .35rem;
+    min-width: auto;
+    pointer-events: none;
+}
+
+/* Info "Page X sur Y" */
+.pagination-container .pagination-info {
+    font-size: .78rem;
+    color: #6b7c85;
+    font-weight: 500;
+    text-align: center;
+    margin: 0;
+}
+
+.pagination-container .pagination-info strong {
+    color: #0e5c3f;
+    font-weight: 700;
+}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width: 575.98px) {
+    .pagination-container .page-link {
+        min-width: 30px;
+        height: 30px;
+        padding: 0 .5rem;
+        font-size: .75rem;
+    }
+
+    /* Masquer les textes "Précédent"/"Suivant" sur mobile */
+    .pagination-container .page-link .page-texte {
+        display: none;
+    }
+
+    .pagination-container .pagination-info {
+        font-size: .74rem;
+    }
+}
 </style>
 
 {% endblock %}

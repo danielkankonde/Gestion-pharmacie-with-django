@@ -47,9 +47,24 @@ from django.core.exceptions import ValidationError
 
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.http import require_POST
+from django.core.paginator import Paginator
+
+from django.db.models.functions import Coalesce
+from django.db.models import Value, IntegerField
+from django.db.models import F
+from django.db.models import Count, Q
+from django.db.models.functions import Cast
+from django.db.models import CharField
 
 # Seuil de prévention pour l'expiration des lots
 SEUIL_PEREMPTION_JOURS = 30
+
+def paginer(request, queryset, nombre_par_page=10):
+    paginator = Paginator(queryset, nombre_par_page)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    return page_obj
 
 def _produits_en_alerte():
     """
@@ -533,11 +548,91 @@ def exporter_dashboard_excel(request):
     return response
 
 class ListeProduits(LoginRequiredMixin, ListView):
-#   # utilisation  du templates
-    template_name = 'liste_produits.html'
-#   # récupération du produit dans la base de données
-    queryset = Produit.objects.all()
 
+    template_name = 'liste_produits.html'
+    paginate_by = 8
+
+    def get_queryset(self):
+        aujourd_hui = timezone.localdate()
+
+        queryset = Produit.objects.select_related('categorie').annotate(
+            stock_calcule=Coalesce(
+                Sum(
+                    'lots__quantite',
+                    filter=Q(lots__date_expiration__gte=aujourd_hui)
+                ),
+                Value(0),
+                output_field=IntegerField()
+            )
+        )
+
+        # Recherche
+        recherche = self.request.GET.get('recherche', '').strip()
+
+        if recherche:
+            queryset = queryset.filter(
+                Q(name__icontains=recherche) |
+                Q(dci__icontains=recherche) |
+                Q(categorie__name__icontains=recherche) |
+                Q(code_barres__icontains=recherche)
+            )
+
+        # Filtre par statut du stock
+        statut = self.request.GET.get('statut', '').strip()
+
+        if statut == 'disponible':
+            queryset = queryset.filter(stock_calcule__gt=F('seuil_alerte'))
+
+        elif statut == 'bas':
+            queryset = queryset.filter(
+                stock_calcule__gt=0,
+                stock_calcule__lte=F('seuil_alerte')
+            )
+
+        elif statut == 'rupture':
+            queryset = queryset.filter(stock_calcule=0)
+
+        return queryset.order_by('name')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # Statistiques globales, indépendantes de la recherche et des filtres
+        aujourd_hui = timezone.localdate()
+
+        produits_stocks = Produit.objects.annotate(
+            stock_calcule=Coalesce(
+                Sum(
+                    'lots__quantite',
+                    filter=Q(lots__date_expiration__gte=aujourd_hui)
+                ),
+                Value(0),
+                output_field=IntegerField()
+            )
+        ).values_list('stock_calcule', 'seuil_alerte')
+
+        total = disponibles = stock_bas = rupture = 0
+
+        for stock, seuil in produits_stocks:
+            total += 1
+
+            if stock == 0:
+                rupture += 1
+            elif stock <= seuil:
+                stock_bas += 1
+            else:
+                disponibles += 1
+
+        context['total_produits'] = total
+        context['produits_disponibles'] = disponibles
+        context['produits_stock_bas'] = stock_bas
+        context['produits_rupture'] = rupture
+
+        # Conserver les valeurs dans le formulaire
+        context['recherche'] = self.request.GET.get('recherche', '').strip()
+        context['statut_selectionne'] = self.request.GET.get('statut', '').strip()
+
+        return context
 
 class AjoutProduits(LoginRequiredMixin, CreateView):
     # utilisation du modèle
@@ -554,10 +649,22 @@ class modifier(LoginRequiredMixin, UpdateView):
     #spécifier le formulaire utiliser
     form_class = AjoutProduit
     #affichage du templates
-    template_name = 'modifier.html'
+    template_name = 'modifier_produit.html'
     #rediriger vers la page d'accueil
-    success_url = reverse_lazy('home')
+    success_url = reverse_lazy('liste_produit')
 
+class SupprimerProduit(LoginRequiredMixin, DeleteView):
+    model = Produit
+    template_name = 'produits/confirmer_suppression.html'
+    success_url = reverse_lazy('liste_produit')
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied(
+                "Seul le propriétaire peut supprimer un produit."
+            )
+
+        return super().dispatch(request, *args, **kwargs)
 @login_required(login_url='login')
 def detail_produit(request, pk):
 
@@ -604,22 +711,26 @@ def delete(request, id):
         return JsonResponse({'success': True, 'message':"Le produit à été supprimer avec succès"})
     return JsonResponse({'success': False, 'message': "Methode non autorisée"})
 
-@login_required(login_url='login')
+
 def liste_categories(request):
-    categories = Categorie.objects.all()
+    # Récupérer toutes les catégories avec le nombre de médicaments associés
+    categories = Categorie.objects.annotate(
+        nombre_produits=Count('produit')
+    ).order_by('name')
 
-    # Calculer le nombre de médicaments associés à chaque catégorie
-    for categorie in categories:
-        categorie.nombre_produits = categorie.produit_set.count()
-
-    # Calculer le nombre total de médicaments
+    # Statistiques globales
+    nombre_categories = categories.count()
     nombre_produits = Produit.objects.count()
 
-    return render(request, 'categories/liste_categories.html', {
-        'categories': categories,
-        'nombre_produits': nombre_produits,
-    })
+    # Pagination : 10 catégories par page
+    categories_page = paginer(request, categories, 8)
 
+    return render(request, 'categories/liste_categories.html', {
+        'categories': categories_page,
+        'nombre_categories': nombre_categories,
+        'nombre_produits': nombre_produits,
+        'page_obj': categories_page,
+    })
 @login_required(login_url='login')
 def ajouter_categorie(request):
     if request.method == 'POST':
@@ -684,15 +795,56 @@ def supprimer_categorie(request, pk):
         )
 
     return redirect('liste_categories')
+
 # =========================================================
 # FOURNISSEURS
 # =========================================================
 
 class ListeFournisseurs(LoginRequiredMixin, ListView):
+
     model = Fournisseur
     template_name = 'fournisseurs/liste_fournisseurs.html'
     context_object_name = 'fournisseurs'
     ordering = ['nom']
+    paginate_by = 1
+
+    def get_queryset(self):
+
+        queryset = Fournisseur.objects.all().order_by('nom')
+
+        recherche = self.request.GET.get('recherche', '').strip()
+
+        if recherche:
+            queryset = queryset.filter(
+                Q(nom__icontains=recherche) |
+                Q(telephone__icontains=recherche) |
+                Q(adresse__icontains=recherche)
+            )
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+
+        context = super().get_context_data(**kwargs)
+
+        # Statistiques globales : tous les fournisseurs
+        stats = Fournisseur.objects.aggregate(
+            total=Count('id'),
+            avec_telephone=Count(
+                'id',
+                filter=Q(telephone__gt='')
+            ),
+            avec_adresse=Count(
+                'id',
+                filter=Q(adresse__gt='')
+            )
+        )
+
+        context['stats_total'] = stats['total']
+        context['stats_telephone'] = stats['avec_telephone']
+        context['stats_adresse'] = stats['avec_adresse']
+
+        return context
 
 class AjouterFournisseur(LoginRequiredMixin, CreateView):
     model = Fournisseur
@@ -723,12 +875,43 @@ class SupprimerFournisseur(LoginRequiredMixin, DeleteView):
 # =========================================================
 # CLIENTS
 # =========================================================
-
 class ListeClients(LoginRequiredMixin, ListView):
     model = Client
     template_name = 'clients/liste_clients.html'
     context_object_name = 'clients'
+    paginate_by = 1
     ordering = ['nom']
+
+    def get_queryset(self):
+
+        queryset = Client.objects.all().order_by('nom')
+
+        recherche = self.request.GET.get('recherche', '').strip()
+
+        if recherche: 
+            queryset = queryset.filter(
+                Q(nom__icontains=recherche) |
+                Q(telephone__icontains=recherche)
+            )
+        return queryset
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # Tous les clients correspondant à la recherche,
+        # avant la pagination.
+        queryset = self.object_list
+
+        context['nombre_clients'] = queryset.count()
+
+        context['clients_avec_telephone'] = (
+            queryset.filter(
+                telephone__isnull=False
+            ).exclude(
+                telephone=''
+            ).count()
+        )
+
+        return context
 
 class AjouterClient(LoginRequiredMixin, CreateView):
     model = Client
@@ -760,12 +943,52 @@ class ListeLots(LoginRequiredMixin, ListView):
     template_name = 'lots/liste_lots.html'
     context_object_name = 'lots'
     ordering = ['date_expiration']
+    paginate_by = 8
 
     def get_queryset(self):
-        return Lot.objects.select_related(
+        queryset = Lot.objects.select_related(
             'produit',
             'fournisseur'
         ).order_by('date_expiration')
+
+        recherche = self.request.GET.get('recherche', '').strip()
+
+        if recherche:
+            queryset = queryset.filter(
+                Q(produit__name__icontains=recherche) |
+                Q(numero_lot__icontains=recherche) |
+                Q(fournisseur__nom__icontains=recherche)
+            )
+        return queryset
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        aujourd_hui = timezone.localdate()
+        date_limite = aujourd_hui + timedelta(days=30)
+
+        stats = Lot.objects.aggregate(
+            total_lots=Count('id'),
+            quantite_totale=Sum('quantite'),
+            expirent_bientot=Count(
+                'id',
+                filter=Q(
+                    date_expiration__gte=aujourd_hui,
+                    date_expiration__lte=date_limite
+                )
+            ),
+            perimes=Count(
+                'id',
+                filter=Q(date_expiration__lt=aujourd_hui)
+            )
+        )
+
+        context['stats_total_lots'] = stats['total_lots']
+        context['stats_quantite'] = stats['quantite_totale'] or 0
+        context['stats_expirent'] = stats['expirent_bientot']
+        context['stats_perimes'] = stats['perimes']
+
+        return context
+
     
 # Fonctions pour la gestion des lots
 class AjouterLot(LoginRequiredMixin, CreateView):
@@ -818,7 +1041,7 @@ class ListeMouvements(LoginRequiredMixin, ListView):
     model = MouvementStock
     template_name = 'mouvements/liste_mouvements.html'
     context_object_name = 'mouvements'
-    paginate_by = 20
+    paginate_by = 8
 
     def get_queryset(self):
         queryset = (
@@ -836,6 +1059,24 @@ class ListeMouvements(LoginRequiredMixin, ListView):
             queryset = queryset.filter(type=type_mouvement)
 
         return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # Calcul de toutes les statistiques dans la base de données
+        stats = MouvementStock.objects.aggregate(
+            entrees=Count('id', filter=Q(type='entree')),
+            ventes=Count('id', filter=Q(type='vente')),
+            ajustements=Count('id', filter=Q(type='ajustement')),
+            pertes=Count('id', filter=Q(type='perte')),
+        )
+
+        context['stats_entrees'] = stats['entrees']
+        context['stats_ventes'] = stats['ventes']
+        context['stats_ajustements'] = stats['ajustements']
+        context['stats_pertes'] = stats['pertes']
+
+        return context
 
 class AjouterMouvement(LoginRequiredMixin, FormView):
     template_name = 'mouvements/formulaire.html'
@@ -1103,21 +1344,71 @@ class DetailVente(LoginRequiredMixin, DetailView):
         )
 # Fonction pour afficher la liste des ventes
 class ListeVentes(LoginRequiredMixin, ListView):
+
     model = Vente
     template_name = 'ventes/liste_ventes.html'
     context_object_name = 'ventes'
     login_url = 'login'
     ordering = ['-date']
-    paginate_by = 15
+    paginate_by = 2
 
     def get_queryset(self):
-        return Vente.objects.select_related(
+
+        queryset = Vente.objects.select_related(
             'client',
             'vendeur'
         ).prefetch_related(
             'lignes'
         ).order_by('-date')
-    
+
+        recherche = self.request.GET.get('recherche', '').strip()
+
+        if recherche:
+
+            # Permet aussi de rechercher avec le numéro de facture
+            # Exemple : FAC-000001 ou simplement 000001
+            terme_facture = recherche.upper()
+
+            if terme_facture.startswith('FAC-'):
+                terme_facture = terme_facture[4:]
+
+            filtres = (
+                Q(client__nom__icontains=recherche) |
+                Q(vendeur__username__icontains=recherche)
+            )
+
+            # Recherche dans le numéro de facture
+            queryset = queryset.annotate(
+                pk_texte=Cast('pk', output_field=CharField())
+            )
+
+            filtres |= Q(pk_texte__icontains=recherche)
+
+            # Recherche sur le numéro formaté FAC-000001
+            if terme_facture.isdigit() and len(terme_facture) <= 6:
+
+                facteur = 10 ** (6 - len(terme_facture))
+
+                debut = int(terme_facture) * facteur
+                fin = (int(terme_facture) + 1) * facteur - 1
+
+                filtres |= Q(pk__gte=debut, pk__lte=fin)
+
+            queryset = queryset.filter(filtres)
+
+        return queryset
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        # Calcul du montant de toutes les ventes filtrées,
+        # et non uniquement celles de la page actuelle.
+        total_ventes = self.object_list.aggregate(
+            total=Sum('total')
+        )['total'] or 0
+
+        context['total_ventes'] = total_ventes
+
+        return context
 class Alertes(LoginRequiredMixin, TemplateView):
     template_name = "alertes.html"
 

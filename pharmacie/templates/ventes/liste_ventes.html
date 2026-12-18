@@ -23,76 +23,117 @@
 
     <!-- ========== MINI STATISTIQUES ========== -->
     <div class="row g-3 mb-4 stats-ventes">
+
+        <!-- Nombre de ventes -->
         <div class="col-6 col-md-3">
             <div class="mini-stat">
                 <div class="mini-stat-icon icone-vert">
                     <i class="bi bi-receipt"></i>
                 </div>
                 <div>
-                    <div class="mini-stat-value">{{ ventes|length }}</div>
-                    <div class="mini-stat-label">Ventes {% if is_paginated %}(page){% endif %}</div>
+                    <div class="mini-stat-value">{{ page_obj.paginator.count }}</div>
+                    <div class="mini-stat-label">Ventes trouvées</div>
                 </div>
             </div>
         </div>
+
+        <!-- Ventes avec client -->
         <div class="col-6 col-md-3">
             <div class="mini-stat">
                 <div class="mini-stat-icon icone-bleu">
                     <i class="bi bi-people"></i>
                 </div>
                 <div>
-                    <div class="mini-stat-value" id="stat-avec-client">—</div>
+                    <div class="mini-stat-value" id="stat-avec-client">-</div>
                     <div class="mini-stat-label">Avec client</div>
                 </div>
             </div>
         </div>
+
+        <!-- Montant total de toutes les ventes -->
         <div class="col-6 col-md-3">
             <div class="mini-stat">
                 <div class="mini-stat-icon icone-orange">
                     <i class="bi bi-cash-coin"></i>
                 </div>
                 <div>
-                    <div class="mini-stat-value" id="stat-total">—</div>
-                    <div class="mini-stat-label">Total page (CDF)</div>
+                    <div class="mini-stat-value">
+                        {{ total_ventes|floatformat:2 }}
+                    </div>
+                    <div class="mini-stat-label">Total des ventes (CDF)</div>
                 </div>
             </div>
         </div>
+
+        <!-- Articles vendus -->
         <div class="col-6 col-md-3">
             <div class="mini-stat">
                 <div class="mini-stat-icon icone-violet">
                     <i class="bi bi-box-seam"></i>
                 </div>
                 <div>
-                    <div class="mini-stat-value" id="stat-articles">—</div>
+                    <div class="mini-stat-value">{{ page_obj.paginator.count }}</div>
                     <div class="mini-stat-label">Articles vendus</div>
                 </div>
             </div>
         </div>
+
     </div>
 
     <!-- ========== RECHERCHE ========== -->
     <div class="barre-recherche mb-4">
-        <div class="recherche-wrap">
-            <i class="bi bi-search"></i>
-            <input type="text" id="recherche-vente" placeholder="Rechercher par facture, client, vendeur…" autocomplete="off">
-            <button type="button" id="btn-effacer-vente" class="btn-effacer" title="Effacer">
-                <i class="bi bi-x-lg"></i>
-            </button>
-        </div>
+
+        <form method="GET" action="" id="form-recherche-vente">
+
+            <div class="recherche-wrap">
+
+                <i class="bi bi-search"></i>
+
+                <input
+                    type="text"
+                    name="recherche"
+                    id="recherche-vente"
+                    value="{{ request.GET.recherche|default:'' }}"
+                    placeholder="Rechercher par facture, client, vendeur…"
+                    autocomplete="off"
+                >
+
+                <button
+                    type="button"
+                    id="btn-effacer-vente"
+                    class="btn-effacer"
+                    title="Effacer"
+                    {% if request.GET.recherche %}style="display:flex"{% endif %}
+                >
+                    <i class="bi bi-x-lg"></i>
+                </button>
+
+            </div>
+
+        </form>
+
     </div>
 
     <!-- ========== TABLEAU ========== -->
     <div class="data-card">
         <div class="data-card-header">
-            <div>
-                <h5 class="data-card-titre">
-                    <i class="bi bi-list-ul text-success"></i> Liste des ventes
-                </h5>
-                <small class="data-card-sub">
-                    <span id="compteur-ventes">{{ ventes|length }}</span> vente(s) affichée(s)
-                    {% if is_paginated %}sur {{ page_obj.paginator.count }} au total{% endif %}
-                </small>
-            </div>
-        </div>
+
+    <div>
+
+        <h5 class="data-card-titre">
+            <i class="bi bi-list-ul text-success"></i> Liste des ventes
+        </h5>
+
+        <small class="data-card-sub">
+
+            <span>{{ ventes|length }}</span> vente(s) affichée(s)
+            sur {{ page_obj.paginator.count }} au total
+
+        </small>
+
+    </div>
+
+</div>
 
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0" id="table-ventes">
@@ -176,16 +217,44 @@
                     {% empty %}
                     <tr>
                         <td colspan="7" class="text-center py-5">
+
                             <div class="etat-vide">
+
                                 <div class="etat-vide-icon">
-                                    <i class="bi bi-receipt"></i>
+                                    <i class="bi bi-search"></i>
                                 </div>
-                                <h5>Aucune vente enregistrée</h5>
-                                <p class="mb-3">Commencez par enregistrer votre première vente.</p>
-                                <a href="{% url 'ajouter_vente' %}" class="btn-nouveau">
-                                    <i class="bi bi-plus-lg"></i> Enregistrer une vente
-                                </a>
+
+                                {% if request.GET.recherche %}
+
+                                    <h5>Aucune vente trouvée</h5>
+
+                                    <p class="mb-3">
+                                        Aucune vente ne correspond à
+                                        « {{ request.GET.recherche }} ».
+                                    </p>
+
+                                    <a href="{% url 'liste_ventes' %}" class="btn-nouveau">
+                                        <i class="bi bi-arrow-counterclockwise"></i>
+                                        Réinitialiser la recherche
+                                    </a>
+
+                                {% else %}
+
+                                    <h5>Aucune vente enregistrée</h5>
+
+                                    <p class="mb-3">
+                                        Commencez par enregistrer votre première vente.
+                                    </p>
+
+                                    <a href="{% url 'ajouter_vente' %}" class="btn-nouveau">
+                                        <i class="bi bi-plus-lg"></i>
+                                        Enregistrer une vente
+                                    </a>
+
+                                {% endif %}
+
                             </div>
+
                         </td>
                     </tr>
                     {% endfor %}
@@ -198,38 +267,75 @@
             </div>
         </div>
 
-        <!-- Pagination -->
+        <!-- ========== PAGINATION ========== -->
         {% if is_paginated %}
+
         <div class="pagination-wrap">
+
             <div class="pagination-info">
-                Page <strong>{{ page_obj.number }}</strong> sur <strong>{{ page_obj.paginator.num_pages }}</strong>
+                Page <strong>{{ page_obj.number }}</strong>
+                sur <strong>{{ page_obj.paginator.num_pages }}</strong>
             </div>
-            <nav>
+
+            <nav aria-label="Pagination des ventes">
+
                 <ul class="pagination-custom">
+
                     {% if page_obj.has_previous %}
-                    <li>
-                        <a class="page-btn" href="?page={{ page_obj.previous_page_number }}">
-                            <i class="bi bi-chevron-left"></i> Précédent
-                        </a>
-                    </li>
-                    {% else %}
-                    <li><span class="page-btn disabled"><i class="bi bi-chevron-left"></i> Précédent</span></li>
+                        <li>
+                            <a class="page-btn"
+                            href="?{% if request.GET.recherche %}recherche={{ request.GET.recherche|urlencode }}&{% endif %}page=1">
+                                <i class="bi bi-chevron-double-left"></i>
+                                Première
+                            </a>
+                        </li>
+
+                        <li>
+                            <a class="page-btn"
+                            href="?{% if request.GET.recherche %}recherche={{ request.GET.recherche|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                                <i class="bi bi-chevron-left"></i>
+                                Précédent
+                            </a>
+                        </li>
                     {% endif %}
 
-                    <li><span class="page-active">{{ page_obj.number }}</span></li>
+                    {% for num in page_obj.paginator.page_range %}
+                        <li>
+                            {% if page_obj.number == num %}
+                                <span class="page-active">{{ num }}</span>
+                            {% else %}
+                                <a class="page-btn"
+                                href="?{% if request.GET.recherche %}recherche={{ request.GET.recherche|urlencode }}&{% endif %}page={{ num }}">
+                                    {{ num }}
+                                </a>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
 
                     {% if page_obj.has_next %}
-                    <li>
-                        <a class="page-btn" href="?page={{ page_obj.next_page_number }}">
-                            Suivant <i class="bi bi-chevron-right"></i>
-                        </a>
-                    </li>
-                    {% else %}
-                    <li><span class="page-btn disabled">Suivant <i class="bi bi-chevron-right"></i></span></li>
+                        <li>
+                            <a class="page-btn"
+                            href="?{% if request.GET.recherche %}recherche={{ request.GET.recherche|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">
+                                Suivant
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+
+                        <li>
+                            <a class="page-btn"
+                            href="?{% if request.GET.recherche %}recherche={{ request.GET.recherche|urlencode }}&{% endif %}page={{ page_obj.paginator.num_pages }}">
+                                Dernière
+                                <i class="bi bi-chevron-double-right"></i>
+                            </a>
+                        </li>
                     {% endif %}
+
                 </ul>
+
             </nav>
+
         </div>
+
         {% endif %}
     </div>
 
@@ -285,36 +391,90 @@
     animerCompteur(document.getElementById('stat-total'), totalMontant, 2);
     animerCompteur(document.getElementById('stat-articles'), totalArticles);
 
-    // Recherche
+    // ========== RECHERCHE GLOBALE DES VENTES ==========
+
     const input = document.getElementById('recherche-vente');
     const btnEffacer = document.getElementById('btn-effacer-vente');
-    const compteur = document.getElementById('compteur-ventes');
-    const aucun = document.getElementById('aucun-resultat-vente');
+    const formulaire = document.getElementById('form-recherche-vente');
 
+    let delaiRecherche;
+
+    // Afficher ou masquer le bouton effacer
+    function actualiserBoutonEffacer() {
+        btnEffacer.style.display =
+            input.value.trim() ? 'flex' : 'none';
+    }
+
+    actualiserBoutonEffacer();
+
+    // Restaurer le focus et la position du curseur après le rechargement
+    const focusRecherche = sessionStorage.getItem('focus-recherche-vente');
+
+    if (focusRecherche === 'oui') {
+
+        sessionStorage.removeItem('focus-recherche-vente');
+
+        input.focus();
+
+        const position = sessionStorage.getItem('position-recherche-vente');
+
+        if (position !== null) {
+            input.setSelectionRange(
+                parseInt(position, 10),
+                parseInt(position, 10)
+            );
+        }
+
+        sessionStorage.removeItem('position-recherche-vente');
+    }
+
+    // Enregistrer la position du curseur avant le rechargement
+    function memoriserFocus() {
+
+        sessionStorage.setItem('focus-recherche-vente', 'oui');
+
+        sessionStorage.setItem(
+            'position-recherche-vente',
+            input.selectionStart
+        );
+    }
+
+    // Recherche automatique pendant la saisie
     input.addEventListener('input', function () {
-      const q = this.value.trim().toLowerCase();
-      btnEffacer.style.display = q ? 'flex' : 'none';
-      let visibles = 0;
 
-      lignes.forEach((ligne) => {
-        const match = !q || ligne.dataset.recherche.includes(q);
-        ligne.style.display = match ? '' : 'none';
-        if (match) visibles++;
-      });
+        actualiserBoutonEffacer();
 
-      compteur.textContent = visibles;
-      aucun.style.display = visibles === 0 && lignes.length > 0 ? 'block' : 'none';
+        clearTimeout(delaiRecherche);
+
+        delaiRecherche = setTimeout(function () {
+
+            memoriserFocus();
+
+            formulaire.requestSubmit();
+
+        }, 400);
+
     });
 
+    // Recherche également si l'utilisateur appuie sur Entrée
+    formulaire.addEventListener('submit', function () {
+        memoriserFocus();
+    });
+
+    // Effacer la recherche
     btnEffacer.addEventListener('click', function () {
-      input.value = '';
-      input.dispatchEvent(new Event('input'));
-      input.focus();
-    });
 
-    lignes.forEach((tr) => {
-      tr.addEventListener('mouseenter', () => tr.classList.add('survol'));
-      tr.addEventListener('mouseleave', () => tr.classList.remove('survol'));
+        clearTimeout(delaiRecherche);
+
+        input.value = '';
+
+        actualiserBoutonEffacer();
+
+        sessionStorage.setItem('focus-recherche-vente', 'oui');
+        sessionStorage.setItem('position-recherche-vente', '0');
+
+        formulaire.requestSubmit();
+
     });
 
   })();

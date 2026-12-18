@@ -10,7 +10,9 @@ urlpatterns = [
     path('liste-produit/', ListeProduits.as_view(), name="liste_produit"),
     path('ajout-un-produit/',  AjoutProduits.as_view(), name="ajout_produit"),
     path('produits/<int:pk>/detail/', detail_produit, name='detail_produit'),
-    path('modifier/<int:pk>/',  modifier.as_view(), name="modifier"),
+    path('modifier/<int:pk>/',  modifier.as_view(), name="modifier_produit"),
+    path('produits/<int:pk>/supprimer/',  SupprimerProduit.as_view(), name="supprimer_produit"),
+    
     path('supprimer/<int:id>/', delete, name="supprimer"),
 
     path("alertes/", Alertes.as_view(), name="alertes"),
